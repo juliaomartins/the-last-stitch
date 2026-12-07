@@ -1,0 +1,870 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-gold: #e8b64c;
+  --color-parchment: #e9dcc0;
+  /* Menu palette: galvanic green is reserved for live energy (selection, the heartbeat). */
+  --color-night: #08090b;
+  --color-charcoal: #15161a;
+  --color-galvanic: #79e39b;
+  --color-brass: #c9a464;
+  --color-bone: #efe6d6;
+  --color-ash: #9a9890;
+  --font-display: 'Cinzel', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  color: #fff;
+  font-family: var(--font-sans);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  .hud-panel {
+    background: linear-gradient(
+      180deg,
+      rgba(12, 12, 16, 0.82),
+      rgba(6, 6, 9, 0.78)
+    );
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0.75rem;
+    box-shadow:
+      0 8px 30px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .gothic-frame {
+    background:
+      radial-gradient(
+        ellipse at top,
+        rgba(232, 182, 76, 0.08),
+        transparent 60%
+      ),
+      linear-gradient(180deg, #17110d 0%, #0b0a0e 100%);
+    border: 1px solid rgba(232, 182, 76, 0.45);
+    border-radius: 0.9rem;
+    box-shadow:
+      0 0 0 4px rgba(0, 0, 0, 0.6),
+      0 0 0 5px rgba(232, 182, 76, 0.18),
+      0 30px 80px rgba(0, 0, 0, 0.7);
+  }
+
+  .parchment-page {
+    background: radial-gradient(ellipse at center, #e2cfa6 0%, #b8996a 100%);
+    color: #2c1b0e;
+    box-shadow: inset 0 0 40px rgba(60, 30, 10, 0.45);
+  }
+
+  .gothic-range {
+    appearance: none;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.15);
+    outline: none;
+  }
+  .gothic-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f6d48a, #a0731f);
+    border: 2px solid #2a1d0c;
+    cursor: pointer;
+  }
+  .gothic-range::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f6d48a, #a0731f);
+    border: 2px solid #2a1d0c;
+    cursor: pointer;
+  }
+}
+
+@keyframes fadein {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes flicker {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.title-wordmark {
+  background: linear-gradient(
+    180deg,
+    #fbf1dc 0%,
+    #e8d3a6 45%,
+    #b48a4e 78%,
+    #7c5a2c 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: 0.02em;
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.85))
+    drop-shadow(0 0 30px rgba(232, 182, 76, 0.18));
+}
+
+.title-reveal {
+  opacity: 0;
+  animation: title-reveal 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+@keyframes title-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.ecg-line {
+  animation: ecg-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes ecg-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  12% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-reveal {
+    animation: none;
+    opacity: 1;
+  }
+  .ecg-line {
+    animation: none;
+  }
+}
+
+.boot-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  letter-spacing: 0.3em;
+  color: rgba(233, 220, 192, 0.7);
+}
+
+#root {
+  position: fixed;
+  inset: 0;
+}
+
+/* Touch controls: keep the browser from scrolling or zooming while playing. */
+.touch-surface {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Objective markers: HUD labels positioned every frame by scene/ObjectiveMarkers.tsx. */
+.marker-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.objective-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  will-change: transform;
+}
+
+.objective-marker[data-state='hidden'] {
+  display: none;
+}
+
+/* In view: the label sits above the floating diamond. */
+.objective-marker[data-state='tag'] {
+  translate: -50% -100%;
+}
+
+/* Out of view: an arrow pinned to the screen edge, pointing at the target. */
+.objective-marker[data-state='edge'] {
+  translate: -50% -50%;
+}
+
+.objective-marker__arrow {
+  display: none;
+  width: 30px;
+  height: 30px;
+  fill: var(--color-gold);
+  transform: rotate(var(--marker-angle, 0rad));
+  filter: drop-shadow(0 0 6px rgba(232, 182, 76, 0.75))
+    drop-shadow(0 2px 3px rgba(0, 0, 0, 0.9));
+}
+
+.objective-marker[data-state='edge'] .objective-marker__arrow {
+  display: block;
+}
+
+.objective-marker__label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 9px 4px;
+  border: 1px solid rgba(232, 182, 76, 0.4);
+  border-radius: 6px;
+  background: rgba(8, 7, 10, 0.66);
+  white-space: nowrap;
+  line-height: 1.15;
+}
+
+.objective-marker__name {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-parchment);
+}
+
+.objective-marker__distance {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(233, 220, 192, 0.62);
+}
+
+.objective-marker[data-kind='optional'] .objective-marker__label {
+  border-color: rgba(233, 220, 192, 0.18);
+  opacity: 0.78;
+}
+
+.objective-marker[data-kind='optional'] .objective-marker__name {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+/* ------------------------------------------------------------------------------------------
+   Menus. The main menu and the pause menu share one language: the live laboratory behind,
+   brass for structure, and galvanic green only where current flows (the item you are on).
+   ------------------------------------------------------------------------------------------ */
+
+/* Darkens the scene where the menu sits; the laboratory stays visible on the open side. */
+.menu-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(8, 9, 11, 0.94) 0%,
+      rgba(8, 9, 11, 0.8) 24%,
+      rgba(8, 9, 11, 0.28) 50%,
+      rgba(8, 9, 11, 0) 66%
+    ),
+    linear-gradient(0deg, rgba(8, 9, 11, 0.85) 0%, rgba(8, 9, 11, 0) 26%),
+    linear-gradient(180deg, rgba(8, 9, 11, 0.55) 0%, rgba(8, 9, 11, 0) 20%);
+}
+
+.main-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  padding: max(clamp(14px, 5vh, 64px), env(safe-area-inset-top))
+    clamp(22px, 7vw, 128px)
+    max(clamp(10px, 3vh, 32px), env(safe-area-inset-bottom));
+  color: var(--color-bone);
+  /* Everything below is sized by the window height too, so the menu fits without scrolling;
+     scrolling is only a last resort on extremely short windows. */
+  overflow-y: auto;
+  transition: opacity 0.7s ease;
+}
+
+.main-menu.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.main-menu__column {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  /* `safe` keeps the title reachable instead of pushing it above the top edge when space runs out. */
+  justify-content: safe center;
+  gap: clamp(10px, 3.2vh, 40px);
+  width: min(560px, 100%);
+}
+
+.main-menu__wordmark {
+  font-family: var(--font-display);
+  font-size: clamp(30px, min(6.4vw, 9.5vh), 96px);
+  font-weight: 700;
+  line-height: 0.95;
+}
+
+.main-menu__subtitle {
+  margin-top: clamp(4px, 1.2vh, 10px);
+  font-family: var(--font-display);
+  font-size: clamp(11px, min(1.15vw, 2vh), 15px);
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-brass);
+}
+
+.main-menu__tagline {
+  margin-top: clamp(2px, 1vh, 8px);
+  font-family: var(--font-serif);
+  font-size: clamp(15px, min(1.6vw, 2.6vh), 22px);
+  font-style: italic;
+  line-height: 1.4;
+  color: rgba(239, 230, 214, 0.86);
+}
+
+.main-menu__footer {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  font-size: 12px;
+  color: var(--color-ash);
+}
+
+/* Tall screens (phones): brand at the top, menu at the bottom within thumb reach. */
+@media (max-aspect-ratio: 1/1) {
+  .menu-shade {
+    background: linear-gradient(
+      180deg,
+      rgba(8, 9, 11, 0.88) 0%,
+      rgba(8, 9, 11, 0.25) 28%,
+      rgba(8, 9, 11, 0.2) 42%,
+      rgba(8, 9, 11, 0.9) 66%,
+      rgba(8, 9, 11, 0.97) 100%
+    );
+  }
+  .main-menu {
+    padding-inline: max(18px, env(safe-area-inset-left));
+  }
+  .main-menu__column {
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-inline: auto;
+    text-align: center;
+  }
+  .main-menu__footer {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* A galvanic heartbeat under the title. */
+.galvanic-ecg path {
+  stroke: var(--color-galvanic);
+  filter: drop-shadow(0 0 3px rgba(121, 227, 155, 0.75));
+}
+
+/* --- Menu list ---------------------------------------------------------------------------- */
+.menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.menu-item {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  width: 100%;
+  min-height: clamp(34px, 5.8vh, 48px);
+  padding: clamp(3px, 0.9vh, 10px) 20px clamp(3px, 0.9vh, 10px) 36px;
+  font-family: var(--font-display);
+  font-size: clamp(13px, min(1.2vw, 2.3vh), 18px);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-align: left;
+  text-transform: uppercase;
+  color: rgba(239, 230, 214, 0.7);
+  opacity: 0;
+  animation: menu-item-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  transition:
+    color 0.18s ease,
+    transform 0.18s ease;
+}
+
+/* The brass terminal: it lights green when current flows to this item. */
+.menu-item::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  background: var(--color-brass);
+  opacity: 0.55;
+  transform: translateY(-50%) rotate(45deg);
+  transition:
+    background 0.18s ease,
+    box-shadow 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.menu-item__label {
+  position: relative;
+}
+
+.menu-item__hint {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--color-ash);
+}
+
+/* The current: a jagged arc under the label, flickering while the item is selected. */
+.menu-item__arc {
+  position: absolute;
+  left: 36px;
+  right: 20px;
+  bottom: 6px;
+  height: 8px;
+  overflow: visible;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.menu-item__arc polyline {
+  fill: none;
+  stroke: var(--color-galvanic);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 6 4 14 3 4 6;
+  filter: drop-shadow(0 0 2.5px rgba(121, 227, 155, 0.9));
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  color: var(--color-bone);
+  transform: translateX(4px);
+  outline: none;
+}
+
+.menu-item:hover::before,
+.menu-item:focus-visible::before {
+  background: var(--color-galvanic);
+  box-shadow: 0 0 10px rgba(121, 227, 155, 0.85);
+  opacity: 1;
+}
+
+.menu-item:hover .menu-item__arc,
+.menu-item:focus-visible .menu-item__arc {
+  opacity: 0.85;
+}
+
+.menu-item:hover .menu-item__arc polyline,
+.menu-item:focus-visible .menu-item__arc polyline {
+  animation: galvanic-flicker 0.7s steps(4) infinite;
+}
+
+.menu-item:active {
+  transform: translateX(4px) scale(0.985);
+}
+
+.menu-item--primary {
+  font-size: clamp(17px, min(1.8vw, 3.4vh), 26px);
+  color: var(--color-bone);
+}
+
+.menu-item--primary::before {
+  width: 9px;
+  height: 9px;
+  opacity: 0.85;
+}
+
+/* Small secondary actions (leaving to Reddit). */
+.menu-link {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--color-ash);
+  text-decoration: underline;
+  text-decoration-color: rgba(201, 164, 100, 0.4);
+  text-underline-offset: 3px;
+}
+
+.menu-link:hover,
+.menu-link:focus-visible {
+  color: var(--color-bone);
+  outline: none;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .menu-list {
+    width: min(360px, 100%);
+    margin-inline: auto;
+  }
+  .menu-item {
+    justify-content: center;
+    padding-inline: 36px;
+    text-align: center;
+  }
+  .menu-item:hover,
+  .menu-item:focus-visible,
+  .menu-item:active {
+    transform: none;
+  }
+  .menu-item__hint {
+    display: none;
+  }
+}
+
+@keyframes menu-item-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes galvanic-flicker {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  50% {
+    stroke-dashoffset: 21;
+    opacity: 0.55;
+  }
+  100% {
+    stroke-dashoffset: 37;
+    opacity: 1;
+  }
+}
+
+/* --- Menu panels (settings, how to play, credits, community, confirmations) ---------------- */
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px
+    max(16px, env(safe-area-inset-bottom));
+  background: rgba(4, 4, 6, 0.62);
+  animation: menu-fade-in 0.22s ease-out;
+}
+
+.menu-panel {
+  position: relative;
+  width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: clamp(22px, 4vw, 36px);
+  background: linear-gradient(180deg, #17181c 0%, #101114 100%);
+  border: 1px solid rgba(201, 164, 100, 0.42);
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 28px 70px rgba(0, 0, 0, 0.65);
+  color: var(--color-bone);
+  animation: menu-panel-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* A thread of current along the top edge ties panels to the menu. */
+.menu-panel::before {
+  content: '';
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: -1px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(121, 227, 155, 0.7),
+    transparent
+  );
+}
+
+.menu-panel__title {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-bone);
+}
+
+.menu-panel__subtitle {
+  margin-top: 4px;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-style: italic;
+  color: var(--color-ash);
+}
+
+.menu-panel__close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 40px;
+  height: 40px;
+  font-size: 26px;
+  line-height: 1;
+  color: var(--color-ash);
+  transition: color 0.15s ease;
+}
+
+.menu-panel__close:hover,
+.menu-panel__close:focus-visible {
+  color: var(--color-bone);
+  outline: none;
+}
+
+.menu-section-title {
+  margin-bottom: 10px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-brass);
+}
+
+.menu-button {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid rgba(201, 164, 100, 0.55);
+  border-radius: 4px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-bone);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+
+.menu-button:hover,
+.menu-button:focus-visible {
+  border-color: var(--color-galvanic);
+  box-shadow: 0 0 14px rgba(121, 227, 155, 0.25);
+  outline: none;
+}
+
+.menu-button--primary {
+  background: rgba(121, 227, 155, 0.1);
+  border-color: rgba(121, 227, 155, 0.6);
+}
+
+.menu-button--danger {
+  border-color: rgba(230, 110, 100, 0.6);
+  color: #f2c8c2;
+}
+
+.menu-button--danger:hover,
+.menu-button--danger:focus-visible {
+  border-color: #e66e64;
+  box-shadow: 0 0 14px rgba(230, 110, 100, 0.25);
+}
+
+/* --- Pause menu ---------------------------------------------------------------------------- */
+.pause-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  overflow-y: auto;
+  padding: max(4vh, env(safe-area-inset-top)) 20px
+    max(3vh, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(
+      ellipse 60% 70% at 50% 50%,
+      rgba(8, 9, 11, 0.55),
+      rgba(8, 9, 11, 0.9) 100%
+    ),
+    rgba(8, 9, 11, 0.3);
+  text-align: center;
+  animation: menu-fade-in 0.25s ease-out;
+  transition: opacity 0.18s ease;
+}
+
+.pause-screen.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pause-screen .menu-list {
+  width: min(380px, 100%);
+}
+
+.pause-screen .menu-item {
+  justify-content: center;
+  padding-inline: 36px;
+  text-align: center;
+}
+
+.pause-screen .menu-item:hover,
+.pause-screen .menu-item:focus-visible {
+  transform: none;
+}
+
+.pause-screen .menu-item__arc {
+  left: 25%;
+  right: 25%;
+}
+
+@keyframes menu-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes menu-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-item,
+  .menu-backdrop,
+  .menu-panel,
+  .pause-screen {
+    animation: none;
+    opacity: 1;
+  }
+  .menu-item:hover .menu-item__arc polyline,
+  .menu-item:focus-visible .menu-item__arc polyline {
+    animation: none;
+  }
+  .main-menu,
+  .pause-screen {
+    transition: none;
+  }
+}
+
+/* Loading line aligned with the menu labels; centred with everything else on tall screens. */
+.main-menu__status {
+  padding-left: 36px;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .main-menu__ecg {
+    margin-inline: auto;
+  }
+  .main-menu__status {
+    padding-left: 0;
+    text-align: center;
+  }
+}
+
+/* Short windows (a landscape post, a laptop with toolbars): drop the tagline and tighten up. */
+@media (min-aspect-ratio: 1/1) and (max-height: 620px) {
+  .main-menu__tagline {
+    display: none;
+  }
+  .main-menu__ecg {
+    margin-top: 6px;
+  }
+  .main-menu__status {
+    margin-top: 6px;
+  }
+}
+
+/* Very short windows (phones held sideways): brand on the left, menu beside it. */
+@media (min-aspect-ratio: 1/1) and (max-height: 460px) {
+  .main-menu__column {
+    flex-direction: row;
+    align-items: center;
+    gap: clamp(20px, 5vw, 64px);
+    width: min(920px, 100%);
+  }
+  .main-menu__column > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .main-menu__wordmark {
+    font-size: clamp(28px, min(5vw, 12vh), 56px);
+  }
+  .menu-shade {
+    background:
+      linear-gradient(
+        90deg,
+        rgba(8, 9, 11, 0.94) 0%,
+        rgba(8, 9, 11, 0.82) 55%,
+        rgba(8, 9, 11, 0.3) 80%,
+        rgba(8, 9, 11, 0.1) 100%
+      ),
+      linear-gradient(0deg, rgba(8, 9, 11, 0.85) 0%, rgba(8, 9, 11, 0) 26%);
+  }
+}
+
+/* The pause menu on short windows: keep the actions, drop the extra lines. */
+@media (max-height: 560px) {
+  .pause-screen .main-menu__tagline,
+  .pause-screen__extra {
+    display: none;
+  }
+}

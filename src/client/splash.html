@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, width=device-width, height=device-height, user-scalable=0"
+    />
+    <link rel="icon" href="data:," />
+    <title>The Last Stitch · Frankenstein: The Creator's Choice</title>
+    <link rel="stylesheet" type="text/css" href="splash.css" />
+  </head>
+  <body class="splash">
+    <div class="splash__scene" aria-hidden="true"></div>
+    <div class="splash__shade" aria-hidden="true"></div>
+    <main class="splash__content">
+      <h1 class="splash__wordmark">The Last Stitch</h1>
+      <svg
+        class="splash__ecg"
+        viewBox="0 0 560 24"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M0 12 H220 L228 12 L233 4 L239 21 L245 1 L251 18 L256 12 H292 L560 12"
+        />
+      </svg>
+      <p class="splash__subtitle">Frankenstein: The Creator's Choice</p>
+      <p class="splash__tagline">
+        &ldquo;Every creation has a consequence.&rdquo;
+      </p>
+      <p class="splash__blurb">
+        A body stitched from the dead lies on your table. Gather the materials,
+        make your choices, and decide whether to pull the lever.
+      </p>
+      <button class="splash__play" id="start-button" type="button">
+        <span class="splash__play-label">Enter the Laboratory</span>
+        <svg
+          class="splash__arc"
+          viewBox="0 0 200 10"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <polyline
+            points="0,5 14,3 26,7 39,2 52,6 66,4 79,8 92,3 106,6 119,2 133,7 146,4 160,6 173,3 187,7 200,5"
+          />
+        </svg>
+      </button>
+      <p class="splash__community" id="community" hidden></p>
+    </main>
+    <script type="module" src="splash.ts"></script>
+  </body>
+</html>

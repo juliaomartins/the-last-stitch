@@ -1,0 +1,141 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useGame } from './gameStore';
+
+const store = () => useGame.getState();
+
+beforeEach(() => {
+  store().restart();
+});
+
+describe('pausing', () => {
+  it('opens the pause menu while playing', () => {
+    store().pause();
+    expect(store().panel).toBe('pause');
+  });
+
+  it('does not pause on the title screen or during the awakening', () => {
+    useGame.setState({ phase: 'title' });
+    store().pause();
+    expect(store().panel).toBeNull();
+    useGame.setState({ phase: 'awakening' });
+    store().pause();
+    expect(store().panel).toBeNull();
+  });
+
+  it('does not replace a panel the player is using', () => {
+    store().openPanel('calibration');
+    store().pause();
+    expect(store().panel).toBe('calibration');
+  });
+
+  it('toggles between paused and playing', () => {
+    store().togglePause();
+    expect(store().panel).toBe('pause');
+    store().togglePause();
+    expect(store().panel).toBeNull();
+  });
+
+  it('restarting from the pause menu starts a fresh run, unpaused', () => {
+    useGame.setState({ collected: ['heart'], distanceWalked: 9 });
+    store().pause();
+    store().restart();
+    expect(store()).toMatchObject({
+      phase: 'playing',
+      panel: null,
+      collected: [],
+      distanceWalked: 0,
+    });
+  });
+
+  it('quitting to the main menu discards the run and shows the title', () => {
+    useGame.setState({
+      collected: ['heart', 'blanket'],
+      choiceLog: ['Chose a brain.'],
+    });
+    store().pause();
+    store().quitToTitle();
+    expect(store()).toMatchObject({
+      phase: 'title',
+      panel: null,
+      collected: [],
+      choiceLog: [],
+    });
+  });
+});
+
+describe('menu screens', () => {
+  it('opens over the title screen and the pause menu, and backs out to them', () => {
+    useGame.setState({ phase: 'title', panel: null, menu: null });
+    store().openMenu('settings');
+    expect(store().menu).toBe('settings');
+    store().escape();
+    expect(store()).toMatchObject({ phase: 'title', menu: null });
+
+    store().restart();
+    store().pause();
+    store().openMenu('howToPlay');
+    store().escape();
+    expect(store()).toMatchObject({ panel: 'pause', menu: null });
+  });
+
+  it('cannot open during play, so menus never stack on top of the game', () => {
+    store().openMenu('settings');
+    expect(store().menu).toBeNull();
+  });
+
+  it('Esc resumes from the pause menu and pauses during play', () => {
+    store().escape();
+    expect(store().panel).toBe('pause');
+    store().escape();
+    expect(store().panel).toBeNull();
+  });
+});
+
+describe('starting and continuing', () => {
+  it('a new game starts fresh, at the door', () => {
+    useGame.setState({
+      phase: 'title',
+      collected: ['heart'],
+      menu: 'confirmNewGame',
+    });
+    store().startNewGame();
+    expect(store()).toMatchObject({
+      phase: 'playing',
+      collected: [],
+      menu: null,
+      panel: null,
+      spawn: null,
+    });
+  });
+
+  it('starting is ignored once the game is already running, so a double click starts once', () => {
+    useGame.setState({ phase: 'title' });
+    store().startNewGame();
+    useGame.setState({ collected: ['heart'] });
+    store().startNewGame();
+    expect(store().collected).toEqual(['heart']);
+  });
+
+  it('continuing restores the saved run and where the player stood', () => {
+    useGame.setState({ phase: 'title' });
+    store().continueGame({
+      version: 1,
+      savedAt: 1,
+      choices: { ...store().choices, examined: true },
+      inventory: ['heart'],
+      collected: ['heart'],
+      equipped: null,
+      distanceWalked: 9,
+      choiceLog: ['Examined the body.'],
+      position: [1, 1.65, 2],
+      look: { yaw: 0.5, pitch: -0.1 },
+    });
+    expect(store()).toMatchObject({
+      phase: 'playing',
+      collected: ['heart'],
+      distanceWalked: 9,
+      spawn: { position: [1, 1.65, 2], look: { yaw: 0.5, pitch: -0.1 } },
+    });
+    expect(store().choices.examined).toBe(true);
+  });
+});

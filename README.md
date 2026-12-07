@@ -1,0 +1,123 @@
+# The Last Stitch
+
+**Frankenstein: The Creator's Choice**
+
+A first-person Gothic horror game that runs inside a Reddit post. You are Victor Frankenstein, alone in your laboratory on a stormy night in 1797. Gather the materials, assemble and calibrate the creature, and decide whether to pull the lever. Careful, humane choices give a peaceful awakening; careless or cruel ones wake it in rage.
+
+Built on the Reddit Developer Platform (Devvit Web) with React Three Fiber, Three.js, Drei, Zustand, Tailwind CSS and Hono. Made for [Reddit Game of the Day 2026](https://redditgameofday2026.devpost.com/). Reddit app: [the-last-stitch](https://developers.reddit.com/apps/the-last-stitch).
+
+## Playing
+
+The post shows an inline splash in the feed. **Enter the Laboratory** opens the game in Reddit's expanded view, on the main menu over the live laboratory:
+
+- **Play** starts a new experiment. If a run is saved, it asks first.
+- **Continue** appears only when a run is saved on this device, and resumes it where you stood.
+- **How to play**, **Settings** (volume, music, look sensitivity, markers, graphics quality) and **Credits**.
+- **Community** appears when the post has results: how everyone who played this post fared. There is no leaderboard, because the game keeps no player rankings.
+- **Exit** returns to the feed.
+
+The run is saved in the browser as you play (progress, satchel, position), so leaving through the pause menu loses nothing. Music and interface sounds are generated in the browser with the Web Audio API; there are no audio files. With reduced motion turned on in the system, the menus skip their animations and the camera cuts instead of gliding.
+
+| Desktop | Phone or tablet | Action |
+|---|---|---|
+| Mouse or touchpad | Drag anywhere | Look (click the scene to capture the mouse; Esc releases it and pauses) |
+| W A S D or arrow keys, Shift to run | Left stick, push fully to run | Move |
+| E | E button (shows what you are looking at) | Interact, take, examine |
+| F | F button (appears when you can operate) | Use the equipped tool |
+| Tab | Satchel button | Inventory |
+| Esc or P | Pause button (top right) | Pause: resume, restart, settings, how to play, main menu, leave to Reddit |
+| Esc | × on the panel | Close the open panel, or go back to the menu it was opened from |
+| F2 | `?perf` in the URL | Input monitor and performance overlay |
+
+A playthrough:
+
+1. Explore the laboratory.
+2. Collect the materials: the preserved heart (east shelves), a brain (the cabinet on the west wall; you may take only one), the galvanic serum (front table), and the suture kit and surgical tools (east bench). The anatomy journal (west bench) and the wool blanket (crate by the door) are optional.
+3. Examine the body (E on the table).
+4. Operate (F on the body): choose how to join the limbs, prepare the heart and set the restraints.
+5. Calibrate the neural apparatus at the console beside the table.
+6. Speak to the creature, cover it with the blanket, or not, then pull the lever.
+
+Gold diamonds float over whatever the current objective needs, with each label showing the name and distance. Optional items (journal, blanket) get a smaller parchment diamond. When the nearest needed item is out of view, an arrow at the edge of the screen points the way. Markers can be switched off in **Settings**.
+
+The ending screen shows how everyone who played the same post fared.
+
+## Development
+
+Requirements: Node.js 24 (see `.nvmrc`) and a Reddit account connected to [Reddit Developers](https://developers.reddit.com/).
+
+| Command | What it does |
+|---|---|
+| `npm run login` | Log the Devvit CLI into Reddit |
+| `npm run dev` | Playtest live on Reddit (`devvit playtest`) |
+| `npm run build` | Build the client and server into `dist/` |
+| `npm run type-check` | Type-check client, server and shared code |
+| `npm run lint` | Lint `src/` |
+| `npm test` | Unit tests (game rules, API routes, post creation, quality tiers) |
+| `npm run optimize:models` | Rebuild `public/models/` from `assets-src/models/` (see below) |
+| `npm run deploy` | Type-check, lint and upload a new version |
+| `npm run launch` | Deploy and publish for review |
+
+### Performance
+
+- **Quality tiers** (`TIERS` in `src/client/game/state/settingsStore.ts`):
+
+  | Tier | Max pixel ratio | Point lights | Floor mirror | Anti-aliasing | Bloom resolution | Shadow map |
+  |---|---|---|---|---|---|---|
+  | High | 1.75 | 14 | every frame | 4× | full | 1024 |
+  | Balanced | 1.5 | 9 | every 2nd frame | off | half | 1024 |
+  | Low | 1.25 | 4 | off | off | half | 512 |
+
+- **Auto quality:** desktops start on High and phones on Low. Auto steps down when the frame rate drops.
+- **Adaptive resolution:** on every tier, resolution goes down toward 1× when frames drop and climbs back when there is headroom.
+- **Faster first paint:** the 3D engine and scene load as a separate script, so the title screen appears while they download.
+- **Early model downloads:** `game.html` preloads the models, so they download before any script runs.
+- **Shader warm-up:** shaders for things not yet on screen (blanket, straps, markers, lightning) compile behind the title screen (`scene/ShaderWarmup.tsx`), so they never stall a frame in play.
+- **Cheaper startup textures:** on Low, startup textures are painted at half size.
+- **Model pipeline:** `npm run optimize:models` reads the source models in `assets-src/models/` (never its own output, so runs are repeatable), caps textures at 1024 px (WebP) and quantizes geometry (`KHR_mesh_quantization`, which three.js reads natively), writing to `public/models/`.
+  - The creature went from 1597 KB to 941 KB and the hands from 549 KB to 269 KB. Texture memory dropped by about 64 MB.
+  - Draco, meshopt and KTX2 are avoided because they need WebAssembly decoders, which Reddit's iframe may not allow.
+- **Measuring on a device:** open the game with `?perf` (or press F2) to see fps, frame time, draw calls, triangles, shaders, pixel ratio and tier.
+
+### Automated testing
+
+Append `?labdebug` to the game URL to expose the store, camera and renderer on `window.__lab` for scripted play-testing.
+
+## Architecture
+
+```
+src/
+├── client/                 Runs in the post's iframe
+│   ├── splash.html/.ts     Inline feed view: title, community result, "Enter the Laboratory"
+│   ├── game.html/.tsx      Expanded view: mounts the React game
+│   └── game/
+│       ├── scene/          React Three Fiber scene: laboratory, machines, props, creature, hands, storm, player controller
+│       ├── ui/             HUD, panels, title and ending screens, touch controls
+│       ├── state/          Zustand stores: game progress, settings and quality tiers
+│       ├── audio.ts        Procedural Web Audio: rain, hum, thunder, crackle, roar
+│       ├── api.ts          Community results from the server
+│       └── platform.ts     Touch detection, pointer lock inside Reddit's iframe
+├── server/                 Devvit serverless backend (Hono)
+│   ├── routes/api.ts       /api/init, /api/ending (Redis tally per post)
+│   ├── core/post.ts        Creates the game post, and re-creates it if it was removed
+│   └── routes/menu.ts, triggers.ts   Post creation from the subreddit menu, on install and on upgrade
+└── shared/
+    ├── api.ts              Request and response types
+    └── logic/              Pure, deterministic game rules (unit tested), shared with the server
+```
+
+Stats are never accumulated; they are recomputed from the record of choices (`computeStats` in `src/shared/logic/rules.ts`). The ending is good only if body ≥ 60, neural ≥ 60, emotional ≥ 55 and trust ≥ 50. 
+
+### Notes for the Reddit port
+
+- Fonts are bundled with `@fontsource`, and the GLB models ship in `public/models/`, because the post iframe cannot load third-party resources.
+- The client minifier keeps function and class names (`vite.config.ts`). Without that, post-processing renders a black screen.
+- Pointer lock may be refused inside Reddit's iframe; the game then turns the view by plain mouse movement and screen-edge turning.
+- Phones and tablets get on-screen controls and a compact HUD, and start on the Low quality tier.
+
+## Credits
+
+- Inspired by Mary Shelley, *Frankenstein; or, The Modern Prometheus* (1818).
+- Creature model: ["Frankenstein S Monster"](https://sketchfab.com/3d-models/frankenstein-s-monster-0e8d66cb3d4b486b9172f320f70b520f) by [ennana](https://sketchfab.com/samierh49), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Textures re-encoded and resized.
+- First-person hands: ["hands animation"](https://sketchfab.com/3d-models/hands-animation-9f63e924253b4179adb79b117a26d385) by [hugo colauto](https://sketchfab.com/hugocolauto), Sketchfab Standard licence. Reduced to one hand and two poses.
+- Fonts: Cinzel, Cormorant Garamond and Inter, SIL Open Font License.
