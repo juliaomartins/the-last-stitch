@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { isTouchDevice } from '../platform';
 import { useGame } from '../state/gameStore';
 import { useMarkerTargets } from '../state/useMarkerTargets';
-import { declutter, type LabelBox } from '../ui/declutter';
+import { declutter, pickFocus, type LabelBox } from '../ui/declutter';
 import { placeMarker } from '../ui/markerPlacement';
 import { interactables } from './Interactable';
 import { markerElements } from './markerRuntime';
@@ -201,16 +201,26 @@ export function ObjectiveMarkers() {
       });
     }
     const visibleTags = declutter(tags);
+    const finalState = (entry: Placed) =>
+      entry.state === 'tag' && !visibleTags.has(entry.id)
+        ? 'hidden'
+        : entry.state;
+    // Only one marker names itself at a time; the others show just their diamond.
+    const focus = pickFocus(
+      placed.map((e) => ({ id: e.id, state: finalState(e), x: e.x, y: e.y })),
+      size.width,
+      size.height
+    );
 
     for (const entry of placed) {
       const element = markerElements.get(entry.id);
       if (!element) continue;
-      const state =
-        entry.state === 'tag' && !visibleTags.has(entry.id)
-          ? 'hidden'
-          : entry.state;
+      const state = finalState(entry);
       if (element.root.dataset.state !== state)
         element.root.dataset.state = state;
+      const focused = entry.id === focus ? 'true' : 'false';
+      if (element.root.dataset.focus !== focused)
+        element.root.dataset.focus = focused;
       if (state === 'hidden') continue;
       element.root.style.transform = `translate3d(${entry.x.toFixed(1)}px, ${entry.y.toFixed(1)}px, 0)`;
       if (state === 'edge')
