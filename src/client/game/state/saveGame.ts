@@ -1,13 +1,10 @@
 import { ITEMS } from '../../../shared/logic/content';
-import type {
-  BrainChoice,
-  Calibration,
-  Choices,
-  HeartPrep,
-  ItemId,
-  LimbMethod,
-  RestraintChoice,
-} from '../../../shared/logic/types';
+import type { Choices, ItemId } from '../../../shared/logic/types';
+import {
+  isFiniteNumber,
+  isRecord,
+  parseChoices,
+} from '../../../shared/logic/validate';
 
 /** Everything needed to put the player back where they left off. */
 export type SessionSnapshot = {
@@ -19,6 +16,8 @@ export type SessionSnapshot = {
   choiceLog: string[];
   position: [number, number, number];
   look: { yaw: number; pitch: number };
+  /** Time spent playing (pauses excluded), so a continued run keeps its clock. */
+  elapsedMs: number;
 };
 
 export type SavedSession = SessionSnapshot & { version: 1; savedAt: number };
@@ -27,14 +26,6 @@ const STORAGE_KEY = 'the-last-stitch.save';
 
 export function toSave(s: SessionSnapshot, savedAt: number): SavedSession {
   return { version: 1, savedAt, ...s };
-}
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
-}
-
-function isFiniteNumber(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v);
 }
 
 function isItem(v: unknown): v is ItemId {
@@ -47,60 +38,11 @@ function items(v: unknown): ItemId[] | null {
   return Array.isArray(v) && v.every(isItem) ? v : null;
 }
 
-function oneOf<T extends string>(
-  v: unknown,
-  options: readonly T[]
-): T | null | undefined {
-  if (v === null) return null;
-  return options.find((o) => o === v);
-}
-
-function calibration(v: unknown): Calibration | null | undefined {
-  if (v === null) return null;
-  if (!isRecord(v)) return undefined;
-  const { voltage, frequency, sedation } = v;
-  return isFiniteNumber(voltage) &&
-    isFiniteNumber(frequency) &&
-    isFiniteNumber(sedation)
-    ? { voltage, frequency, sedation }
-    : undefined;
-}
-
-function choices(v: unknown): Choices | null {
-  if (!isRecord(v)) return null;
-  const limbs = oneOf<LimbMethod>(v.limbs, ['silk', 'staples']);
-  const heartPrep = oneOf<HeartPrep>(v.heartPrep, ['serum', 'direct']);
-  const brain = oneOf<BrainChoice>(v.brain, ['scholar', 'damaged']);
-  const restraints = oneOf<RestraintChoice>(v.restraints, ['loose', 'tight']);
-  const cal = calibration(v.calibration);
-  const flags = [v.examined, v.journalRead, v.spokeToCreature, v.blanketGiven];
-  if (
-    limbs === undefined ||
-    heartPrep === undefined ||
-    brain === undefined ||
-    restraints === undefined ||
-    cal === undefined ||
-    !flags.every((f) => typeof f === 'boolean')
-  )
-    return null;
-  return {
-    examined: v.examined === true,
-    journalRead: v.journalRead === true,
-    limbs,
-    heartPrep,
-    brain,
-    restraints,
-    calibration: cal,
-    spokeToCreature: v.spokeToCreature === true,
-    blanketGiven: v.blanketGiven === true,
-  };
-}
-
 /** Validates a stored session. Anything malformed or from another version is ignored. */
 export function parseSave(raw: unknown): SavedSession | null {
   if (!isRecord(raw) || raw.version !== 1 || !isFiniteNumber(raw.savedAt))
     return null;
-  const c = choices(raw.choices);
+  const c = parseChoices(raw.choices);
   const inventory = items(raw.inventory);
   const collected = items(raw.collected);
   const equipped =
@@ -139,6 +81,9 @@ export function parseSave(raw: unknown): SavedSession | null {
     choiceLog: raw.choiceLog,
     position: [x ?? 0, y ?? 0, z ?? 0],
     look: { yaw: look.yaw, pitch: look.pitch },
+    // Saves from before the play clock existed start it at zero.
+    elapsedMs:
+      isFiniteNumber(raw.elapsedMs) && raw.elapsedMs >= 0 ? raw.elapsedMs : 0,
   };
 }
 
