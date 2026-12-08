@@ -1,3 +1,4 @@
+import { elapsedMs } from './playClock';
 import { useEffect } from 'react';
 import { playerState } from '../scene/playerState';
 import { useGame } from './gameStore';
@@ -21,6 +22,7 @@ export function saveNow(): boolean {
         choiceLog: s.choiceLog,
         position: [...playerState.position],
         look: { yaw: playerState.look.yaw, pitch: playerState.look.pitch },
+        elapsedMs: elapsedMs(s.clock, Date.now()),
       },
       Date.now()
     )
