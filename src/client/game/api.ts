@@ -1,5 +1,9 @@
 import { create } from 'zustand';
-import type { EndingRequest, EndingTally } from '../../shared/api';
+import type {
+  EndingRequest,
+  EndingTally,
+  ShareRequest,
+} from '../../shared/api';
 import type { EndingKind } from '../../shared/logic/types';
 
 type CommunityStore = {
@@ -58,4 +62,35 @@ export async function reportEnding(kind: EndingKind): Promise<void> {
   });
   const endings = body ? readTally(body.endings) : null;
   if (endings) useCommunity.setState({ endings });
+}
+
+export type ShareOutcome =
+  { ok: true; postedAs: 'user' | 'app' } | { ok: false; message: string };
+
+/** Posts the finished run as a comment on this post. The server writes the comment itself. */
+export async function shareResult(
+  request: ShareRequest
+): Promise<ShareOutcome> {
+  try {
+    const res = await fetch('/api/share', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+    });
+    const body: unknown = await res.json().catch(() => null);
+    if (res.ok && isRecord(body)) {
+      return { ok: true, postedAs: body.postedAs === 'app' ? 'app' : 'user' };
+    }
+    const message =
+      isRecord(body) && typeof body.message === 'string'
+        ? body.message
+        : 'The comment could not be posted.';
+    return { ok: false, message };
+  } catch {
+    return {
+      ok: false,
+      message:
+        'Sharing works inside the Reddit post. You can copy the text instead.',
+    };
+  }
 }
