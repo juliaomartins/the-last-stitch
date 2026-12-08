@@ -129,6 +129,7 @@ describe('starting and continuing', () => {
       choiceLog: ['Examined the body.'],
       position: [1, 1.65, 2],
       look: { yaw: 0.5, pitch: -0.1 },
+      elapsedMs: 90_000,
     });
     expect(store()).toMatchObject({
       phase: 'playing',
@@ -137,5 +138,26 @@ describe('starting and continuing', () => {
       spawn: { position: [1, 1.65, 2], look: { yaw: 0.5, pitch: -0.1 } },
     });
     expect(store().choices.examined).toBe(true);
+    // The saved play time carries on from where it stopped.
+    expect(store().clock.banked).toBe(90_000);
+    expect(store().clock.since).not.toBeNull();
+  });
+});
+
+describe('play clock', () => {
+  it('runs during a run and stops while paused', () => {
+    expect(store().clock.since).not.toBeNull();
+    store().pause();
+    expect(store().clock.since).toBeNull();
+    store().togglePause();
+    expect(store().clock.since).not.toBeNull();
+  });
+
+  it('stops on the ending screen and resets with a new run', () => {
+    useGame.setState({ phase: 'ending' });
+    expect(store().clock.since).toBeNull();
+    store().restart();
+    expect(store().clock.banked).toBe(0);
+    expect(store().clock.since).not.toBeNull();
   });
 });
