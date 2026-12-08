@@ -16,6 +16,7 @@ const snapshot: SessionSnapshot = {
   choiceLog: ['Chose the brain of a calm scholar.'],
   position: [1.5, 1.65, -0.4],
   look: { yaw: 0.8, pitch: -0.1 },
+  elapsedMs: 312_000,
 };
 
 describe('saved sessions', () => {
@@ -60,6 +61,15 @@ describe('saved sessions', () => {
     expect(
       parseSave({ ...toSave(snapshot, 1), look: { yaw: null, pitch: 0 } })
     ).toBeNull();
+  });
+
+  it('starts the play clock at zero for saves made before it existed', () => {
+    const { elapsedMs: _unused, ...old } = toSave(snapshot, 1);
+    void _unused;
+    expect(parseSave(old)?.elapsedMs).toBe(0);
+    expect(
+      parseSave({ ...toSave(snapshot, 1), elapsedMs: -4 })?.elapsedMs
+    ).toBe(0);
   });
 
   it('keeps a calibrated run', () => {
