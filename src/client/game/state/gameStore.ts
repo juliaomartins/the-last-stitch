@@ -1,3 +1,9 @@
+import {
+  clockRunning,
+  setClockRunning,
+  STOPPED_CLOCK,
+  type PlayClock,
+} from './playClock';
 import { create } from 'zustand';
 import { escapeAction, menuAllowed, type MenuScreen } from './menuState';
 import { clearSave, type SavedSession } from './saveGame';
@@ -47,9 +53,13 @@ export interface Prompt {
   f?: string | undefined;
 }
 
+/** What a notice is about; it picks the notice's icon. */
+export type ToastKind = 'info' | 'item' | 'objective' | 'warning';
+
 export interface Toast {
   id: number;
   text: string;
+  kind: ToastKind;
 }
 
 export interface AssemblyPlan {
@@ -81,6 +91,8 @@ interface Store {
   menu: MenuScreen | null;
   /** Where a continued run puts the player; null means the laboratory door. */
   spawn: Spawn | null;
+  /** Time played this run, shown and shared on the ending screen. */
+  clock: PlayClock;
 
   start: () => void;
   setCinematic: (cinematic: Cinematic) => void;
@@ -101,7 +113,7 @@ interface Store {
   setPointerLockFailed: (failed: boolean) => void;
   toggleInputMonitor: () => void;
   addDistance: (meters: number) => void;
-  toast: (text: string) => void;
+  toast: (text: string, kind?: ToastKind) => void;
   dismissToast: (id: number) => void;
   equip: (id: ItemId | null) => void;
   interact: (targetId: string) => void;
@@ -154,6 +166,7 @@ const initialState: StoreData = {
   cinematic: null,
   menu: null,
   spawn: null,
+  clock: STOPPED_CLOCK,
 };
 
 export const useGame = create<Store>((set, get) => {
@@ -165,14 +178,20 @@ export const useGame = create<Store>((set, get) => {
   const pickUp = (item: ItemId) => {
     const s = get();
     if (s.collected.includes(item)) {
-      s.toast(`You already took the ${ITEMS[item].name.toLowerCase()}.`);
+      s.toast(
+        `You already took the ${ITEMS[item].name.toLowerCase()}.`,
+        'warning'
+      );
       return;
     }
     if (
       (item === 'brain_scholar' || item === 'brain_damaged') &&
       s.collected.some((i) => i.startsWith('brain_'))
     ) {
-      s.toast('You have already chosen a brain. There is no going back.');
+      s.toast(
+        'You have already chosen a brain. There is no going back.',
+        'warning'
+      );
       return;
     }
     reach();
@@ -183,7 +202,8 @@ export const useGame = create<Store>((set, get) => {
     }));
     const count = materialsCollected(get().collected);
     get().toast(
-      `Collected: ${ITEMS[item].name}${ITEMS[item].required ? ` (${count}/5 materials)` : ''}`
+      `${ITEMS[item].name}${ITEMS[item].required ? ` · ${count}/5` : ''}`,
+      'item'
     );
     if (item === 'brain_scholar') log('Chose the brain of a calm scholar.');
     if (item === 'brain_damaged') log('Chose the damaged, scarred brain.');
@@ -239,6 +259,7 @@ export const useGame = create<Store>((set, get) => {
         distanceWalked: save.distanceWalked,
         choiceLog: save.choiceLog,
         spawn: { position: save.position, look: save.look },
+        clock: { banked: save.elapsedMs, since: null },
       });
     },
     pause: () => {
@@ -276,15 +297,12 @@ export const useGame = create<Store>((set, get) => {
       const before = get().distanceWalked;
       if (before >= EXPLORE_DISTANCE) return;
       const after = before + meters;
+      // Finishing exploration is announced by the HUD's objective notice.
       set({ distanceWalked: after });
-      if (after >= EXPLORE_DISTANCE)
-        get().toast(
-          'You know every corner of this room. Now gather what the work requires.'
-        );
     },
-    toast: (text) => {
+    toast: (text, kind = 'info') => {
       const id = ++toastSeq;
-      set((s) => ({ toasts: [...s.toasts.slice(-3), { id, text }] }));
+      set((s) => ({ toasts: [...s.toasts.slice(-3), { id, text, kind }] }));
     },
     dismissToast: (id) =>
       set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
@@ -557,3 +575,9 @@ export function promptFor(targetId: string): Prompt | null {
       return null;
   }
 }
+
+// The play clock follows the game: it runs in the laboratory and stops when paused or finished.
+useGame.subscribe((s) => {
+  const clock = setClockRunning(s.clock, clockRunning(s), Date.now());
+  if (clock !== s.clock) useGame.setState({ clock });
+});
