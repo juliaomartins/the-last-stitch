@@ -26,3 +26,12 @@ export type ErrorResponse = {
   status: 'error';
   message: string;
 };
+
+export type { ShareRequest } from './logic/share';
+
+/** A shared result: posted from the player's account, or by the game's account naming them. */
+export type ShareResponse = {
+  type: 'share';
+  postedAs: 'user' | 'app';
+  commentId: string;
+};
