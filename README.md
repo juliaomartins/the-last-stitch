@@ -38,9 +38,34 @@ A playthrough:
 5. Calibrate the neural apparatus at the console beside the table.
 6. Speak to the creature, cover it with the blanket, or not, then pull the lever.
 
-Gold diamonds float over whatever the current objective needs, with each label showing the name and distance. Optional items (journal, blanket) get a smaller parchment diamond. When the nearest needed item is out of view, an arrow at the edge of the screen points the way. Markers can be switched off in **Settings**.
+### The screen during play
 
-The ending screen shows how everyone who played the same post fared.
+The game screen stays quiet, so the laboratory gets your attention:
+
+- **Objective:** one line at the top left, with `(n/5)` while you collect materials. When you finish an objective, a short notice names the next one. The full checklist is in the pause menu, and on phones you can tap the line to open it.
+- **Hints:** instead of a controls legend, one small hint at a time (move, look, then the satchel after your first pickup, then running after a walk). Each hint goes away once you have done what it says, and the browser remembers this, so returning players see none. E and F need no hint, because the crosshair shows the key and the action exactly when they apply. All controls are in **How to play**.
+- **Vital signs:** four small icon bars at the bottom right. They appear after the first choice that changes them, and each change shows briefly beside its bar ("+5 Creature trust", in red for a drop).
+- **Notices:** pickups, objectives and refusals appear at the top as short notices, at most two at a time, and fade by themselves.
+- **Markers:** gold diamonds float over whatever the current objective needs. Only the one nearest the crosshair shows its name and distance. Optional items (journal, blanket) get a smaller parchment diamond. When the nearest needed item is out of view, an arrow at the edge of the screen points the way. Markers can be switched off in **Settings**.
+
+### The ending
+
+The ending screen shows your time played (pauses not counted) and the four vital signs against what a gentle awakening needs, then how everyone who played the same post fared.
+
+### Sharing your result
+
+**Share your result** on the ending screen opens a preview of the comment, then posts it on the post:
+
+- the ending (🕊️ A Gentle Awakening or ⚡ The Creator Destroyed) and the time played;
+- body stability, neural stability, emotional stability and creature trust, each with the value it needed;
+- for a bad ending, why it woke in rage, stat by stat, right under the numbers;
+- the choices you made.
+
+The server rebuilds the result from your choices with the game's own rules, so a shared comment can only show a result the game can produce, never text sent by the browser. It posts from your Reddit account; if Reddit refuses that (posting as the user needs Reddit's approval for the app), the game's account posts it and names you. You can also copy the text and paste it yourself. One share every two minutes per player and post.
+
+### Weekly community report
+
+Every Monday at 15:00 UTC (`scheduler` in `devvit.json`), the app comments on each post that was played that week with the share of **A Gentle Awakening** and **The Creator Destroyed**, for the week and all time, and pins it when it is a moderator. Each Reddit account counts once per post (its first ending), so replays cannot tip the result. Moderators can post the current week so far from the post's menu: **The Last Stitch: post weekly results now**.
 
 ## Development
 
