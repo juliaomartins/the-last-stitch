@@ -1,10 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { EndingTally } from '../../../shared/api';
 import { FAILURE_EXPLANATIONS } from '../../../shared/logic/rules';
+import { summarizeRun } from '../../../shared/logic/share';
 import { reportEnding, useCommunity } from '../api';
 import { lockGamePointer } from '../platform';
 import { useGame } from '../state/gameStore';
+import { elapsedMs } from '../state/playClock';
 import { PrimaryButton } from './Panels';
+import { RunReport, ShareResult } from './ShareResult';
 
 function lockPointer() {
   lockGamePointer(() => useGame.getState().setPointerLockFailed(true));
@@ -52,6 +55,13 @@ export function EndingScreen() {
   const log = useGame((s) => s.choiceLog);
   const restart = useGame((s) => s.restart);
   const endings = useCommunity((s) => s.endings);
+  const choices = useGame((s) => s.choices);
+  const clock = useGame((s) => s.clock);
+  // The clock stopped when the ending began, so this is the run's final time.
+  const run = useMemo(
+    () => summarizeRun(choices, elapsedMs(clock, Date.now())),
+    [choices, clock]
+  );
   useEffect(() => {
     if (phase === 'ending' && ending) void reportEnding(ending.kind);
   }, [phase, ending]);
@@ -71,6 +81,9 @@ export function EndingScreen() {
         >
           {good ? 'A Gentle Awakening' : 'The Creator Destroyed'}
         </h1>
+        <div className="mx-auto mt-6 max-w-lg">
+          <RunReport run={run} />
+        </div>
         {good ? (
           <div className="mx-auto mt-6 max-w-lg space-y-3 text-[16px] leading-relaxed text-white/85">
             <p>
@@ -107,6 +120,13 @@ export function EndingScreen() {
             </ul>
           </div>
         )}
+        <div className="mx-auto mt-8 flex max-w-lg justify-center">
+          {/* Keyed by the run, so a new run never inherits the last one's shared state. */}
+          <ShareResult
+            key={`${JSON.stringify(run.choices)}:${run.durationMs}`}
+            run={run}
+          />
+        </div>
         {endings && <CommunityResult endings={endings} />}
         <details className="mx-auto mt-8 max-w-lg text-left text-sm text-white/60">
           <summary className="cursor-pointer font-display tracking-wide text-parchment/80">
