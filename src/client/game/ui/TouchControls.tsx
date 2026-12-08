@@ -11,7 +11,6 @@ import { pressInteract, pressUseTool } from './useGameInput';
 
 const STICK_RADIUS = 46;
 const DEAD_ZONE = 0.12;
-const HINT_SECONDS = 9;
 
 /** Dragging anywhere that is not a control turns the view. Several fingers may drag at once. */
 function LookSurface() {
@@ -180,22 +179,6 @@ function Actions() {
   );
 }
 
-function FirstHint() {
-  const [visible, setVisible] = useState(true);
-  const moved = useGame((s) => s.distanceWalked > 1.5);
-  useEffect(() => {
-    const t = window.setTimeout(() => setVisible(false), HINT_SECONDS * 1000);
-    return () => window.clearTimeout(t);
-  }, []);
-  if (!visible || moved) return null;
-  return (
-    <div className="pointer-events-none absolute left-1/2 top-[34%] w-[min(320px,80vw)] -translate-x-1/2 rounded-lg bg-black/65 px-4 py-2 text-center text-sm tracking-wide text-white/90">
-      Drag anywhere to look · use the stick to move (push it fully to run) · tap{' '}
-      <b className="text-gold">E</b> to interact
-    </div>
-  );
-}
-
 /** On-screen joystick, look surface and action buttons for phones and tablets. */
 export function TouchControls() {
   const phase = useGame((s) => s.phase);
@@ -207,7 +190,6 @@ export function TouchControls() {
       className={`pointer-events-none fixed inset-0 select-none transition-opacity duration-200 ${paused ? 'opacity-0' : ''}`}
     >
       <LookSurface />
-      <FirstHint />
       <Joystick />
       <Actions />
     </div>
