@@ -137,7 +137,12 @@ export function Player() {
     camera.layers.enable(MAIN_VIEW_LAYER);
     const canvas = gl.domElement;
     if (debugEnabled()) {
-      window.__lab = { store: useGame, camera, gl, scene, look: look.current,
+      window.__lab = {
+        store: useGame,
+        camera,
+        gl,
+        scene,
+        look: look.current,
         audio: audioDebug,
       };
     }
@@ -264,6 +269,7 @@ export function Player() {
       if (s.phase === 'playing' && prev.phase !== 'playing') {
         // A continued run starts where the player stood; a new one at the door.
         const spawn = s.spawn;
+        playerState.travelled = 0;
         glideTarget.set(...(spawn ? spawn.position : PLAYER.start));
         look.current.yaw = spawn ? spawn.look.yaw : 0;
         look.current.pitch = spawn ? spawn.look.pitch : -0.05;
@@ -406,6 +412,8 @@ export function Player() {
 
     const moved = Math.hypot(camera.position.x - bx, camera.position.z - bz);
     if (moved > 0) s.addDistance(moved);
+    playerState.travelled += moved;
+    playerState.running = (k.run || touchRun) && moved > 0;
     playerState.speed = moved / Math.max(dt, 1e-4);
     playerState.bob += moved * 2.4;
     camera.position.y =
