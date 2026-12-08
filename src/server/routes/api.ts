@@ -1,23 +1,25 @@
 import { Hono } from 'hono';
+import { isT3 } from '@devvit/shared-types/tid.js';
 import { context, redis, reddit } from '@devvit/web/server';
 import {
   type EndingResponse,
-  type EndingTally,
   type ErrorResponse,
   type InitResponse,
+  type ShareResponse,
 } from '../../shared/api';
+import {
+  buildShareComment,
+  parseShareRequest,
+  summarizeRun,
+} from '../../shared/logic/share';
+import { readTally, recordEnding } from '../core/results';
 
 export const api = new Hono();
 
-const endingsKey = (postId: string) => `endings:${postId}`;
-
-async function readTally(postId: string): Promise<EndingTally> {
-  const raw = await redis.hGetAll(endingsKey(postId));
-  return {
-    good: Number.parseInt(raw.good ?? '0', 10) || 0,
-    bad: Number.parseInt(raw.bad ?? '0', 10) || 0,
-  };
-}
+/** One shared result per player per post every couple of minutes, so the comments stay readable. */
+const SHARE_COOLDOWN_MS = 2 * 60 * 1000;
+const shareCooldownKey = (postId: string, username: string) =>
+  `share-cooldown:${postId}:${username}`;
 
 api.get('/init', async (c) => {
   const { postId } = context;
@@ -70,7 +72,8 @@ api.post('/ending', async (c) => {
     );
   }
   try {
-    await redis.hIncrBy(endingsKey(postId), kind, 1);
+    const username = await reddit.getCurrentUsername();
+    await recordEnding(postId, username, kind, new Date());
     return c.json<EndingResponse>({
       type: 'ending',
       endings: await readTally(postId),
@@ -80,6 +83,81 @@ api.post('/ending', async (c) => {
     return c.json<ErrorResponse>(
       { status: 'error', message: 'Could not record ending' },
       500
+    );
+  }
+});
+
+/**
+ * Shares a finished run as a comment on the post. The server rebuilds the result from the
+ * choices with the game's own rules, so the comment can only ever show a result the game can
+ * produce, never text the client made up.
+ */
+api.post('/share', async (c) => {
+  const { postId } = context;
+  if (!postId || !isT3(postId)) {
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'postId is required' },
+      400
+    );
+  }
+  const username = await reddit.getCurrentUsername();
+  if (!username) {
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'Log in to Reddit to share your result.' },
+      401
+    );
+  }
+  const request = parseShareRequest(await c.req.json().catch(() => null));
+  if (!request) {
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'Only a finished experiment can be shared.' },
+      400
+    );
+  }
+  const cooldown = shareCooldownKey(postId, username);
+  if (await redis.exists(cooldown)) {
+    return c.json<ErrorResponse>(
+      {
+        status: 'error',
+        message: 'You shared a moment ago. Try again in a couple of minutes.',
+      },
+      429
+    );
+  }
+  const run = summarizeRun(request.choices, request.durationMs);
+  try {
+    let postedAs: ShareResponse['postedAs'] = 'user';
+    let comment;
+    try {
+      comment = await reddit.submitComment({
+        id: postId,
+        text: buildShareComment(run),
+        runAs: 'USER',
+      });
+    } catch (error) {
+      // Posting from the player's account needs Reddit's approval for the app; until then the
+      // game's account posts it and names the player.
+      console.warn(`Share as user failed, posting as the app: ${error}`);
+      postedAs = 'app';
+      comment = await reddit.submitComment({
+        id: postId,
+        text: buildShareComment(run, username),
+        runAs: 'APP',
+      });
+    }
+    await redis.set(cooldown, comment.id, {
+      expiration: new Date(Date.now() + SHARE_COOLDOWN_MS),
+    });
+    return c.json<ShareResponse>({
+      type: 'share',
+      postedAs,
+      commentId: comment.id,
+    });
+  } catch (error) {
+    console.error(`Share failed for post ${postId}:`, error);
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'Reddit did not accept the comment.' },
+      502
     );
   }
 });
