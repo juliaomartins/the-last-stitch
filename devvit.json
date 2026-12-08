@@ -29,12 +29,27 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
+      },
+      {
+        "label": "The Last Stitch: post weekly results now",
+        "description": "Posts this week's community result so far as a comment on this game post",
+        "location": "post",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/weekly-report"
       }
     ]
   },
   "triggers": {
     "onAppInstall": "/internal/triggers/on-app-install",
     "onAppUpgrade": "/internal/triggers/on-app-upgrade"
+  },
+  "scheduler": {
+    "tasks": {
+      "weekly-report": {
+        "endpoint": "/internal/scheduler/weekly-report",
+        "cron": "0 15 * * 1"
+      }
+    }
   },
   "scripts": {
     "build": "vite build",
