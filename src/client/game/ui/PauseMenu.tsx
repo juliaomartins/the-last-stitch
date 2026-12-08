@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { OBJECTIVES } from '../../../shared/logic/content';
 import { isTouchDevice } from '../platform';
 import { saveNow } from '../state/autosave';
-import { useGame, useObjectives } from '../state/gameStore';
-import { KeyCap } from './Hud';
+import { useGame } from '../state/gameStore';
+import { ObjectiveChecklist } from './Hud';
+import { KeyCap } from './KeyCap';
 import { capturePointer } from './menu/actions';
 import { Heartbeat } from './menu/Heartbeat';
 import { MenuList, type MenuEntry } from './menu/MenuList';
@@ -21,8 +21,6 @@ function PauseMenu({ leaving }: { leaving: boolean }) {
   const close = useGame((s) => s.closePanel);
   const openMenu = useGame((s) => s.openMenu);
   const quitToTitle = useGame((s) => s.quitToTitle);
-  const status = useObjectives();
-  const objective = OBJECTIVES.find((o) => !status[o.id]);
 
   const entries: MenuEntry[] = [
     {
@@ -65,9 +63,8 @@ function PauseMenu({ leaving }: { leaving: boolean }) {
       </h2>
       <Heartbeat className="mx-auto mt-2 w-[min(420px,80vw)]" />
       <p className="main-menu__tagline">Take a moment. Your creation awaits.</p>
-      {objective && (
-        <p className="mt-1 text-[14px] text-ash">Next: {objective.label}</p>
-      )}
+      {/* The full list lives here, so the screen stays clear during play. */}
+      <ObjectiveChecklist className="pause-screen__objectives" />
       <div className="mt-[3.5vh] flex w-full justify-center">
         <MenuList
           entries={entries}
