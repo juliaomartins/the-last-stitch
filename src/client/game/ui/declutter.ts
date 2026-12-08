@@ -26,3 +26,36 @@ export function declutter(boxes: LabelBox[]): Set<string> {
   }
   return new Set(kept.map((k) => k.id));
 }
+
+export type FocusCandidate = {
+  id: string;
+  state: 'hidden' | 'tag' | 'edge';
+  x: number;
+  y: number;
+};
+
+/**
+ * The one marker whose name and distance are shown: the on-screen marker nearest the crosshair
+ * (the screen centre), or the edge arrow when nothing needed is in view. The rest show only their
+ * diamond, so labels never crowd the view.
+ */
+export function pickFocus(
+  candidates: FocusCandidate[],
+  width: number,
+  height: number
+): string | null {
+  const cx = width / 2;
+  const cy = height / 2;
+  let best: FocusCandidate | null = null;
+  let bestDistance = Infinity;
+  for (const c of candidates) {
+    if (c.state !== 'tag') continue;
+    const d = Math.hypot(c.x - cx, c.y - cy);
+    if (d < bestDistance) {
+      best = c;
+      bestDistance = d;
+    }
+  }
+  if (best) return best.id;
+  return candidates.find((c) => c.state === 'edge')?.id ?? null;
+}
