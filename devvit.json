@@ -19,7 +19,11 @@
   },
   "permissions": {
     "redis": true,
-    "reddit": true
+    "reddit": {
+      "enable": true,
+      "scope": "user",
+      "asUser": ["SUBMIT_COMMENT"]
+    }
   },
   "menu": {
     "items": [
@@ -47,7 +51,7 @@
     "tasks": {
       "weekly-report": {
         "endpoint": "/internal/scheduler/weekly-report",
-        "cron": "0 15 * * 1"
+        "cron": "0 18 * * 0"
       }
     }
   },
