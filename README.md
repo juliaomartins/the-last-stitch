@@ -65,7 +65,7 @@ The server rebuilds the result from your choices with the game's own rules, so a
 
 ### Weekly community report
 
-Every Monday at 15:00 UTC (`scheduler` in `devvit.json`), the app comments on each post that was played that week with the share of **A Gentle Awakening** and **The Creator Destroyed**, for the week and all time, and pins it when it is a moderator. Each Reddit account counts once per post (its first ending), so replays cannot tip the result. Moderators can post the current week so far from the post's menu: **The Last Stitch: post weekly results now**.
+Every Sunday at 18:00 UTC (`scheduler` in `devvit.json`), the app comments on each post that was played that week (Monday to Sunday) with the share of **A Gentle Awakening** and **The Creator Destroyed**, for the week and all time, and pins it when it is a moderator. A week in which nobody finished the game on a post gets no report. Endings after the Sunday report still count in the all-time numbers of the next one. Each Reddit account counts once per post (its first ending), so replays cannot tip the result. Moderators can post the current week so far from the post's menu: **The Last Stitch: post weekly results now**.
 
 ## Development
 
