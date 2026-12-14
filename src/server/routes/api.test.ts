@@ -221,7 +221,24 @@ describe('weekly report', () => {
       body: JSON.stringify({ name: 'weekly-report', data: {} }),
     });
 
-  it("posts last week's result once on each post that was played, pinned", async () => {
+  it('runs on Sunday evenings, at the end of the week it reports', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const config: unknown = JSON.parse(
+      await readFile(new URL('../../../devvit.json', import.meta.url), 'utf8')
+    );
+    expect(config).toMatchObject({
+      scheduler: {
+        tasks: {
+          'weekly-report': {
+            endpoint: '/internal/scheduler/weekly-report',
+            cron: '0 18 * * 0',
+          },
+        },
+      },
+    });
+  });
+
+  it("posts the week's result once on each post that was played, pinned", async () => {
     vi.useFakeTimers();
     try {
       vi.setSystemTime(new Date('2026-12-09T12:00:00Z')); // Wednesday of 2026-W50
@@ -232,7 +249,7 @@ describe('weekly report', () => {
       devvit.user = 'henry';
       await post('/ending', { kind: 'good' });
 
-      vi.setSystemTime(new Date('2026-12-14T15:00:00Z')); // the Monday after
+      vi.setSystemTime(new Date('2026-12-13T18:00:00Z')); // that Sunday evening
       expect((await runWeekly()).status).toBe(200);
       expect(devvit.comments).toHaveLength(1);
       const report = devvit.comments[0];
@@ -242,7 +259,9 @@ describe('weekly report', () => {
       expect(report?.text).toMatch(/A Gentle Awakening \| 2 \(67%\)/);
       expect(report?.text).toMatch(/The Creator Destroyed \| 1 \(33%\)/);
 
-      // A second run of the task in the same week does not post again.
+      // A second run of the task in the same week does not post again, even just past midnight.
+      await runWeekly();
+      vi.setSystemTime(new Date('2026-12-14T00:30:00Z'));
       await runWeekly();
       expect(devvit.comments).toHaveLength(1);
     } finally {
@@ -255,7 +274,7 @@ describe('weekly report', () => {
     try {
       vi.setSystemTime(new Date('2026-12-02T12:00:00Z')); // 2026-W49
       await post('/ending', { kind: 'good' });
-      vi.setSystemTime(new Date('2026-12-14T15:00:00Z')); // reports 2026-W50
+      vi.setSystemTime(new Date('2026-12-13T18:00:00Z')); // reports 2026-W50
       await runWeekly();
       expect(devvit.comments).toHaveLength(0);
     } finally {
