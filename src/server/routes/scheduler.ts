@@ -9,10 +9,12 @@ export const scheduler = new Hono();
 const MAX_POSTS = 20;
 
 /**
- * Every Monday (see devvit.json), reports the week that just ended on each post the game was
- * played on that week. Each week is reported once per post, even if the task runs twice.
+ * Every Sunday evening (see devvit.json), reports the Monday-to-Sunday week that is ending on
+ * each post the game was played on that week. Each week is reported once per post, even if the
+ * task runs twice.
  */
 scheduler.post('/weekly-report', async (c) => {
+  // A day back, so a run that starts late, just past midnight, still reports the ending week.
   const lastWeek = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const label = weekLabel(lastWeek);
   for (const postId of await activePosts(MAX_POSTS)) {
