@@ -4,12 +4,14 @@ import {
   buildShareComment,
   buildWeeklyComment,
   formatDuration,
+  parseFinishedChoices,
   parseShareRequest,
   summarizeRun,
   weekKey,
   weekLabel,
 } from './share';
-import type { Choices } from './types';
+import type { Choices, EndingKind } from './types';
+import { choiceFields, readWeeklyChoices } from './weeklyChoices';
 
 const gentle: Choices = {
   examined: true,
@@ -110,6 +112,71 @@ describe('buildWeeklyComment', () => {
     expect(text).toMatch(/A Gentle Awakening \| 3 \(75%\) \| 10 \(50%\)/);
     expect(text).toMatch(/The Creator Destroyed \| 1 \(25%\) \| 10 \(50%\)/);
     expect(text).toMatch(/Creators \| 4 \| 20/);
+  });
+
+  /** A week's recorded choices from a list of finished runs. */
+  const weekOf = (runs: [Choices, EndingKind][]) => {
+    const hash: Record<string, string> = {};
+    for (const [choices, kind] of runs) {
+      for (const [field, by] of Object.entries(choiceFields(choices, kind))) {
+        hash[field] = String(Number(hash[field] ?? '0') + by);
+      }
+    }
+    return readWeeklyChoices(hash);
+  };
+
+  it('opens with a headline, then the endings, the choices and the invitation', () => {
+    const text = buildWeeklyComment({
+      label: 'Dec 14 – Dec 20, 2026',
+      week: { good: 7, bad: 5 },
+      allTime: { good: 18, bad: 14 },
+      choices: weekOf([
+        [gentle, 'good'],
+        [gentle, 'good'],
+        [cruel, 'bad'],
+      ]),
+    });
+    const order = [
+      '## 📊 The laboratory\'s weekly report: Dec 14 – Dec 20, 2026',
+      '**12 creators pulled the lever this week.** 7 creatures woke gentle, 5 woke in rage. Most creators chose mercy this week.',
+      '| 🧪 Creators | 12 | 32 |',
+      '### 🔬 Top choices this week',
+      '*Everyone who finished this week counts once; all time, each Reddit account counts once. Can you beat the odds? Play, then share your result from the ending screen.*',
+    ];
+    let from = -1;
+    for (const line of order) {
+      const at = text.indexOf(line);
+      expect(at, line).toBeGreaterThan(from);
+      from = at;
+    }
+  });
+
+  it('speaks of a single creator in the singular', () => {
+    const text = buildWeeklyComment({
+      label: 'Dec 14 – Dec 20, 2026',
+      week: { good: 1, bad: 0 },
+      allTime: { good: 1, bad: 0 },
+    });
+    expect(text).toContain(
+      '**1 creator pulled the lever this week.** 1 creature woke gentle, 0 woke in rage.'
+    );
+    expect(text).not.toContain('🔬');
+  });
+});
+
+describe('parseFinishedChoices', () => {
+  it('accepts the choices of a finished run only', () => {
+    expect(parseFinishedChoices(gentle)).toEqual(gentle);
+    expect(parseFinishedChoices(EMPTY_CHOICES)).toBeNull();
+    expect(parseFinishedChoices({ ...gentle, brain: null })).toBeNull();
+    expect(parseFinishedChoices('junk')).toBeNull();
+    expect(parseFinishedChoices(undefined)).toBeNull();
+    expect(
+      parseFinishedChoices({
+        ...gentle,
+        calibration: { voltage: 500, frequency: 42, sedation: 30 },
+      })
+    ).toBeNull();
   });
 });
 

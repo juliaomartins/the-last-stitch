@@ -11,7 +11,7 @@ import type {
   ShareRequest,
 } from '../../shared/api';
 import { isWordOutcome, type WordsOutcome } from '../../shared/logic/night';
-import type { EndingKind } from '../../shared/logic/types';
+import type { Choices, EndingKind } from '../../shared/logic/types';
 
 type CommunityStore = {
   username: string | null;
@@ -64,8 +64,12 @@ export async function loadCommunity(): Promise<void> {
   });
 }
 
-export async function reportEnding(kind: EndingKind): Promise<void> {
-  const request: EndingRequest = { kind };
+/** Counts the run's ending; its choices feed the weekly report's top choices. */
+export async function reportEnding(
+  kind: EndingKind,
+  choices: Choices
+): Promise<void> {
+  const request: EndingRequest = { kind, choices };
   const body = await getJson('/api/ending', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

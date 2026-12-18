@@ -1,5 +1,5 @@
 import type { WordOutcome, WordsOutcome } from './logic/night';
-import type { EndingKind } from './logic/types';
+import type { Choices, EndingKind } from './logic/types';
 
 /** How every awakening on this post has ended so far. */
 export type EndingTally = {
@@ -83,6 +83,8 @@ export type NightGuessResponse =
 
 export type EndingRequest = {
   kind: EndingKind;
+  /** The run's choices, for the weekly report's top choices (older clients send none). */
+  choices?: Choices;
 };
 
 export type EndingResponse = {

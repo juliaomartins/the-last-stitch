@@ -64,7 +64,9 @@ export function EndingScreen() {
     [choices, clock, words]
   );
   useEffect(() => {
-    if (phase === 'ending' && ending) void reportEnding(ending.kind);
+    // Read the choices here rather than subscribing, so this still fires once per ending.
+    if (phase === 'ending' && ending)
+      void reportEnding(ending.kind, useGame.getState().choices);
   }, [phase, ending]);
   if (phase !== 'ending' || !ending) return null;
   const good = ending.kind === 'good';

@@ -9,6 +9,7 @@ import {
 } from './rules';
 import type { Choices, EndingResult, Stats } from './types';
 import { isFiniteNumber, isRecord, parseChoices } from './validate';
+import { buildChoiceSections, type WeeklyChoices } from './weeklyChoices';
 import {
   applyWords,
   outcomeMarks,
@@ -221,15 +222,21 @@ function share(count: number, total: number): string {
     : `${count} (${Math.round((count / total) * 100)}%)`;
 }
 
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
+
 /** The weekly community report the app posts on each game post. */
 export function buildWeeklyComment({
   label,
   week,
   allTime,
+  choices,
 }: {
   label: string;
   week: EndingTally;
   allTime: EndingTally;
+  /** The week's recorded choices; without them the report shows the endings only. */
+  choices?: WeeklyChoices;
 }): string {
   const weekTotal = week.good + week.bad;
   const allTotal = allTime.good + allTime.bad;
@@ -239,10 +246,12 @@ export function buildWeeklyComment({
       : week.good > week.bad
         ? 'Most creators chose mercy this week.'
         : 'Most creatures woke in rage this week.';
+  const headline = `**${plural(weekTotal, 'creator', 'creators')} pulled the lever this week.** ${plural(week.good, 'creature', 'creatures')} woke gentle, ${week.bad} woke in rage.`;
+  const sections = choices ? buildChoiceSections(choices, weekTotal) : [];
   return [
     `## 📊 The laboratory's weekly report: ${label}`,
     '',
-    leader,
+    `${headline} ${leader}`,
     '',
     '| Ending | This week | All time |',
     '|:--|--:|--:|',
@@ -250,26 +259,32 @@ export function buildWeeklyComment({
     `| ${ENDING_EMOJI.bad} The Creator Destroyed | ${share(week.bad, weekTotal)} | ${share(allTime.bad, allTotal)} |`,
     `| 🧪 Creators | ${weekTotal} | ${allTotal} |`,
     '',
-    '*Everyone who finished this week counts once; all time, each Reddit account counts once. Share your own result from the ending screen.*',
+    ...(sections.length > 0 ? [...sections, ''] : []),
+    '*Everyone who finished this week counts once; all time, each Reddit account counts once. Can you beat the odds? Play, then share your result from the ending screen.*',
   ].join('\n');
 }
 
-/** Validates a share request. Only finished runs (every choice made) can be shared. */
-export function parseShareRequest(raw: unknown): ShareRequest | null {
-  if (!isRecord(raw)) return null;
-  const choices = parseChoices(raw.choices);
-  const { durationMs } = raw;
+/** Valid choices of a finished run (every choice made), or null. */
+export function parseFinishedChoices(raw: unknown): Choices | null {
+  const choices = parseChoices(raw);
   if (
     !choices ||
     !choices.limbs ||
     !choices.heartPrep ||
     !choices.brain ||
     !choices.restraints ||
-    !choices.calibration ||
-    !isFiniteNumber(durationMs) ||
-    durationMs < 0
+    !choices.calibration
   )
     return null;
+  return choices;
+}
+
+/** Validates a share request. Only finished runs (every choice made) can be shared. */
+export function parseShareRequest(raw: unknown): ShareRequest | null {
+  if (!isRecord(raw)) return null;
+  const choices = parseFinishedChoices(raw.choices);
+  const { durationMs } = raw;
+  if (!choices || !isFiniteNumber(durationMs) || durationMs < 0) return null;
   const { night } = raw;
   const request: ShareRequest = {
     choices,

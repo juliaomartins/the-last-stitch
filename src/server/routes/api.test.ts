@@ -367,6 +367,60 @@ describe('weekly report', () => {
     }
   });
 
+  it("shows the week's top choices from each player's first run, without names", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-09T12:00:00Z')); // 2026-W50
+      const silent = { ...gentleRun.choices, spokeToCreature: false };
+      devvit.user = 'victor';
+      await post('/ending', { kind: 'good', choices: gentleRun.choices });
+      // His replay that week, with other choices, changes nothing.
+      await post('/ending', { kind: 'bad', choices: silent });
+      devvit.user = 'elizabeth';
+      await post('/ending', { kind: 'good', choices: gentleRun.choices });
+      devvit.user = 'henry';
+      await post('/ending', { kind: 'bad', choices: silent });
+
+      vi.setSystemTime(new Date('2026-12-14T00:05:00Z'));
+      await runWeekly();
+      const text = devvit.comments[0]?.text ?? '';
+      expect(text).toContain('### 🔬 Top choices this week');
+      expect(text).toContain('| 🗣️ Words | spoke to it | ▰▰▰▰▰▰▰▱▱▱ 67% |');
+      expect(text).not.toContain('From the');
+      for (const name of ['victor', 'elizabeth', 'henry']) {
+        expect(text).not.toContain(name);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('still counts endings sent without choices, or with junk', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-09T12:00:00Z')); // 2026-W50
+      devvit.user = 'victor';
+      const plain = await post('/ending', { kind: 'good' });
+      expect(plain.status).toBe(200);
+      devvit.user = 'elizabeth';
+      const junk = await post('/ending', { kind: 'bad', choices: 'junk' });
+      expect(junk.status).toBe(200);
+      expect((await junk.json()).endings).toEqual({ good: 1, bad: 1 });
+      for (const name of ['henry', 'justine', 'william']) {
+        devvit.user = name;
+        await post('/ending', { kind: 'good', choices: gentleRun.choices });
+      }
+
+      vi.setSystemTime(new Date('2026-12-14T00:05:00Z'));
+      await runWeekly();
+      expect(devvit.comments[0]?.text).toContain(
+        '*From the 3 of 5 creators whose choices the lab recorded.*'
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('skips posts nobody finished that week', async () => {
     vi.useFakeTimers();
     try {
