@@ -284,6 +284,40 @@ describe('weekly report', () => {
     }
   });
 
+  it('counts everyone who finished that week, returning players included, once each', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-02T12:00:00Z')); // 2026-W49
+      devvit.user = 'victor';
+      await post('/ending', { kind: 'good' });
+      devvit.user = 'elizabeth';
+      await post('/ending', { kind: 'bad' });
+
+      vi.setSystemTime(new Date('2026-12-09T12:00:00Z')); // 2026-W50
+      devvit.user = 'victor'; // back for another week: his first ending this week counts
+      await post('/ending', { kind: 'bad' });
+      await post('/ending', { kind: 'good' });
+      devvit.user = 'henry';
+      await post('/ending', { kind: 'good' });
+
+      vi.setSystemTime(new Date('2026-12-13T18:00:00Z'));
+      await runWeekly();
+      expect(devvit.comments).toHaveLength(1);
+      const text = devvit.comments[0]?.text;
+      // This week: victor (bad) and henry (good). All time: each account's first ending.
+      expect(text).toMatch(/A Gentle Awakening \| 1 \(50%\) \| 2 \(67%\)/);
+      expect(text).toMatch(/The Creator Destroyed \| 1 \(50%\) \| 1 \(33%\)/);
+      expect(text).toMatch(/Creators \| 2 \| 3 \|/);
+      // The post's own result still counts each account once.
+      expect((await (await api.request('/init')).json()).endings).toEqual({
+        good: 2,
+        bad: 1,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('skips posts nobody finished that week', async () => {
     vi.useFakeTimers();
     try {

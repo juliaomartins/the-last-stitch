@@ -10,6 +10,11 @@ const endingsKey = (postId: string) => `endings:${postId}`;
 const weeklyKey = (postId: string, week: string) => `endings:${postId}:${week}`;
 /** Who has been counted on a post: each Reddit account once. */
 const playersKey = (postId: string) => `players:${postId}`;
+/** Who has been counted on a post during one ISO week: each Reddit account once a week. */
+const weekPlayersKey = (postId: string, week: string) =>
+  `players:${postId}:${week}`;
+/** A week's player list is only needed until that week has been reported. */
+const WEEK_PLAYERS_TTL_SECONDS = 35 * 24 * 60 * 60;
 /** Posts where the game has been played, scored by the last time an ending was recorded. */
 const ACTIVE_POSTS_KEY = 'active-game-posts';
 const reportedKey = (postId: string, week: string) =>
@@ -36,9 +41,11 @@ export const readWeek = (postId: string, week: string) =>
   readHash(weeklyKey(postId, week));
 
 /**
- * Counts a player's ending on a post. Each Reddit account counts once (its first ending), so
- * replays and repeated requests cannot tip the community result. Logged-out players are not
- * counted. Returns whether this ending was counted.
+ * Counts a player's ending on a post. The all-time result counts each Reddit account once (its
+ * first ending); the weekly result counts everyone who finished that week once (their first
+ * ending that week), so players who come back are in every week they play. Replays and
+ * repeated requests cannot tip either result. Logged-out players are not counted. Returns
+ * whether this ending was counted for its week.
  */
 export async function recordEnding(
   postId: string,
@@ -47,10 +54,14 @@ export async function recordEnding(
   now: Date
 ): Promise<boolean> {
   if (!username) return false;
-  const first = await redis.hSetNX(playersKey(postId), username, kind);
-  if (!first) return false;
-  await redis.hIncrBy(endingsKey(postId), kind, 1);
-  await redis.hIncrBy(weeklyKey(postId, weekKey(now)), kind, 1);
+  if (await redis.hSetNX(playersKey(postId), username, kind)) {
+    await redis.hIncrBy(endingsKey(postId), kind, 1);
+  }
+  const week = weekKey(now);
+  const weekPlayers = weekPlayersKey(postId, week);
+  if (!(await redis.hSetNX(weekPlayers, username, kind))) return false;
+  await redis.expire(weekPlayers, WEEK_PLAYERS_TTL_SECONDS);
+  await redis.hIncrBy(weeklyKey(postId, week), kind, 1);
   await redis.zAdd(ACTIVE_POSTS_KEY, { member: postId, score: now.getTime() });
   return true;
 }

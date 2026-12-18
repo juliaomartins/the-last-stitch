@@ -250,7 +250,7 @@ export function buildWeeklyComment({
     `| ${ENDING_EMOJI.bad} The Creator Destroyed | ${share(week.bad, weekTotal)} | ${share(allTime.bad, allTotal)} |`,
     `| 🧪 Creators | ${weekTotal} | ${allTotal} |`,
     '',
-    '*Each Reddit account counts once per post. Share your own result from the ending screen.*',
+    '*Everyone who finished this week counts once; all time, each Reddit account counts once. Share your own result from the ending screen.*',
   ].join('\n');
 }
 
