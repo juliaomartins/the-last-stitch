@@ -40,6 +40,8 @@ const HOVER_LIFT = 0.012;
 const REACH = reducedMotion ? 0.06 : 0.16;
 const MOVE = reducedMotion ? 0.14 : 0.3;
 const RELEASE = 0.12;
+/** The fingers close to a pinch on a carried letter, not a fist, so the letter stays in sight. */
+const PINCH = 0.6;
 
 const frameBrass = new THREE.MeshStandardMaterial({
   color: '#b08a4a',
@@ -63,7 +65,9 @@ const hitMaterial = new THREE.MeshBasicMaterial({
   opacity: 0,
   depthWrite: false,
 });
-const tileGeometry = new THREE.BoxGeometry(1, 1, 0.22);
+/** A type block's depth, as a share of its face. */
+const TILE_DEPTH = 0.22;
+const tileGeometry = new THREE.BoxGeometry(1, 1, TILE_DEPTH);
 const unitPlane = new THREE.PlaneGeometry(1, 1);
 
 type GameState = ReturnType<typeof useGame.getState>;
@@ -127,6 +131,7 @@ function BoardRig({ leaving }: { leaving: boolean }) {
   const presence = useRef(reducedMotion ? 1 : 0);
   const fx = useRef<Fx>({ shake: 0, flash: 0, spark: 0, glow: 0 });
   const normal = useMemo(() => new THREE.Vector3(), []);
+  const front = useMemo(() => new THREE.Vector3(), []);
 
   useEffect(
     () => () => {
@@ -159,6 +164,11 @@ function BoardRig({ leaving }: { leaving: boolean }) {
     boardView.eye.copy(boardView.target).addScaledVector(normal, layout.distance);
     boardView.active = !leaving;
     handTarget.active = !leaving;
+    // The front of the letters, which the hands never reach behind.
+    front
+      .copy(boardView.target)
+      .addScaledVector(normal, TILE_Z + (layout.tiles.size * TILE_DEPTH) / 2);
+    handTarget.front.setFromNormalAndCoplanarPoint(normal, front);
 
     const f = fx.current;
     f.shake = Math.max(0, f.shake - dt);
@@ -425,6 +435,7 @@ function Word({
       flashRed.dispose();
       glowGreen.dispose();
       handTarget.aiming = false;
+      handTarget.holding = false;
       handTarget.grip = 0.08;
     },
     [flashRed, glowGreen]
@@ -500,7 +511,10 @@ function Word({
     if (!g || !current) return;
     const c = carry.current;
     let grip = 0.08;
+    let holding = false;
     let aimAt: THREE.Vector3 | null = null;
+    let lift = 0;
+    const restFace = TILE_Z + (layout.tiles.size * TILE_DEPTH) / 2;
 
     if (c) {
       c.t += dt;
@@ -509,14 +523,15 @@ function Word({
         carry.current = null;
       } else {
         if (c.t <= REACH) {
-          grip = 0.08 + (c.t / REACH) * 0.5;
+          grip = 0.08 + (c.t / REACH) * (PINCH - 0.08);
         } else if (c.t <= REACH + MOVE) {
           const u = (c.t - REACH) / MOVE;
           const e = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
           tile.pos.lerpVectors(c.from, c.to, e);
           if (!reducedMotion) tile.pos.z += Math.sin(Math.PI * u) * 0.035;
           tile.scale = c.fromScale + (c.toScale - c.fromScale) * e;
-          grip = 1;
+          grip = PINCH;
+          holding = true;
         } else {
           tile.pos.copy(c.to);
           tile.scale = c.toScale;
@@ -524,10 +539,15 @@ function Word({
             c.clicked = true;
             crackle(0.12, 0.15);
           }
-          grip = Math.max(0.08, 1 - (c.t - REACH - MOVE) / RELEASE);
+          grip = Math.max(0.08, PINCH * (1 - (c.t - REACH - MOVE) / RELEASE));
           if (c.t > REACH + MOVE + RELEASE) carry.current = null;
         }
+        // The hand holds the carried letter by the lower edge of its face, on the player's side,
+        // so the letter itself stays in view.
         aimAt = scratch.copy(tile.pos);
+        aimAt.y -= layout.tiles.size * tile.scale * 0.32;
+        aimAt.z += (layout.tiles.size * tile.scale * TILE_DEPTH) / 2;
+        lift = Math.max(0, aimAt.z - restFace);
         g.localToWorld(aimAt);
       }
     }
@@ -556,13 +576,23 @@ function Word({
       handTarget.aiming = true;
       handTarget.point.copy(aimAt);
     } else if (h.over && !isTouchDevice) {
+      // Under the pointer, on the face of the letter there (it lifts toward the player), or else
+      // level with the letters' faces.
+      const under = h.id !== null ? tiles.current.get(h.id) : undefined;
+      const face = under
+        ? under.pos.z + (layout.tiles.size * under.scale * TILE_DEPTH) / 2
+        : restFace;
+      lift = Math.max(0, face - restFace);
+      g.worldToLocal(scratch.copy(h.point)).setZ(face);
       handTarget.aiming = true;
-      handTarget.point.copy(h.point);
+      handTarget.point.copy(g.localToWorld(scratch));
       grip = 0.18;
     } else {
       handTarget.aiming = false;
     }
     handTarget.grip = grip;
+    handTarget.holding = holding;
+    handTarget.lift = handTarget.aiming ? lift : 0;
 
     flashRed.opacity = fx.current.flash * 0.55;
     glowGreen.opacity = fx.current.glow * 0.45;

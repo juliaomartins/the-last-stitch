@@ -29,6 +29,10 @@ export interface HandRig {
   objects: THREE.Object3D[];
   idle: PoseSample[];
   grip: PoseSample[];
+  /** The middle fingertip: what touches a letter on the Night Log board. */
+  touch: THREE.Object3D;
+  /** The outer joints of every finger: the parts of the hand that reach furthest forward. */
+  fingers: THREE.Object3D[];
 }
 
 function findIn(root: THREE.Object3D, pattern: RegExp): THREE.Object3D | null {
@@ -138,7 +142,19 @@ export function buildHandRig(gltf: HandSource, side: 1 | -1): HandRig | null {
     }
   });
 
-  return { holder, objects, idle, grip };
+  const fingerJoints: THREE.Object3D[] = [];
+  variant.traverse((o) => {
+    if (/(MID|TOP)_joint/.test(o.name)) fingerJoints.push(o);
+  });
+
+  return {
+    holder,
+    objects,
+    idle,
+    grip,
+    touch: middleTip,
+    fingers: fingerJoints,
+  };
 }
 
 export function applyHandGrip(rig: HandRig, grip: number) {
