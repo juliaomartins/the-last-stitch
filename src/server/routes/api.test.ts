@@ -281,7 +281,7 @@ describe('weekly report', () => {
       body: JSON.stringify({ name: 'weekly-report', data: {} }),
     });
 
-  it('runs on Sunday evenings, at the end of the week it reports', async () => {
+  it('runs just after midnight on Monday, once the week it reports has ended', async () => {
     const { readFile } = await import('node:fs/promises');
     const config: unknown = JSON.parse(
       await readFile(new URL('../../../devvit.json', import.meta.url), 'utf8')
@@ -291,7 +291,7 @@ describe('weekly report', () => {
         tasks: {
           'weekly-report': {
             endpoint: '/internal/scheduler/weekly-report',
-            cron: '0 18 * * 0',
+            cron: '5 0 * * 1',
           },
         },
       },
@@ -308,20 +308,24 @@ describe('weekly report', () => {
       await post('/ending', { kind: 'bad' });
       devvit.user = 'henry';
       await post('/ending', { kind: 'good' });
+      vi.setSystemTime(new Date('2026-12-13T23:30:00Z')); // late that Sunday evening
+      devvit.user = 'justine';
+      await post('/ending', { kind: 'bad' });
 
-      vi.setSystemTime(new Date('2026-12-13T18:00:00Z')); // that Sunday evening
+      vi.setSystemTime(new Date('2026-12-14T00:05:00Z')); // Monday, just past midnight
       expect((await runWeekly()).status).toBe(200);
       expect(devvit.comments).toHaveLength(1);
       const report = devvit.comments[0];
       expect(report?.runAs).toBe('APP');
       expect(report?.pinned).toBe(true);
       expect(report?.text).toContain('Dec 7 – Dec 13, 2026');
-      expect(report?.text).toMatch(/A Gentle Awakening \| 2 \(67%\)/);
-      expect(report?.text).toMatch(/The Creator Destroyed \| 1 \(33%\)/);
+      // The whole week, up to Sunday midnight.
+      expect(report?.text).toMatch(/A Gentle Awakening \| 2 \(50%\)/);
+      expect(report?.text).toMatch(/The Creator Destroyed \| 2 \(50%\)/);
 
-      // A second run of the task in the same week does not post again, even just past midnight.
+      // A second run of the task for the same week does not post again, even hours later.
       await runWeekly();
-      vi.setSystemTime(new Date('2026-12-14T00:30:00Z'));
+      vi.setSystemTime(new Date('2026-12-14T18:00:00Z'));
       await runWeekly();
       expect(devvit.comments).toHaveLength(1);
     } finally {
@@ -345,7 +349,7 @@ describe('weekly report', () => {
       devvit.user = 'henry';
       await post('/ending', { kind: 'good' });
 
-      vi.setSystemTime(new Date('2026-12-13T18:00:00Z'));
+      vi.setSystemTime(new Date('2026-12-14T00:05:00Z'));
       await runWeekly();
       expect(devvit.comments).toHaveLength(1);
       const text = devvit.comments[0]?.text;
@@ -368,7 +372,7 @@ describe('weekly report', () => {
     try {
       vi.setSystemTime(new Date('2026-12-02T12:00:00Z')); // 2026-W49
       await post('/ending', { kind: 'good' });
-      vi.setSystemTime(new Date('2026-12-13T18:00:00Z')); // reports 2026-W50
+      vi.setSystemTime(new Date('2026-12-14T00:05:00Z')); // reports 2026-W50
       await runWeekly();
       expect(devvit.comments).toHaveLength(0);
     } finally {

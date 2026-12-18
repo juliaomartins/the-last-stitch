@@ -54,7 +54,7 @@
     "tasks": {
       "weekly-report": {
         "endpoint": "/internal/scheduler/weekly-report",
-        "cron": "0 18 * * 0"
+        "cron": "5 0 * * 1"
       }
     }
   },
