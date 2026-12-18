@@ -21,7 +21,7 @@ import {
 } from '../core/nightLog';
 import {
   buildShareComment,
-  parseFinishedChoices,
+  parseEndingChoices,
   parseShareRequest,
   summarizeRun,
   type RunWords,
@@ -90,7 +90,7 @@ api.post('/ending', async (c) => {
   try {
     const username = await reddit.getCurrentUsername();
     // Choices only feed the weekly report; an ending without valid ones still counts.
-    const choices = isRecord(body) ? parseFinishedChoices(body.choices) : null;
+    const choices = isRecord(body) ? parseEndingChoices(body.choices) : null;
     await recordEnding(postId, username, kind, new Date(), choices);
     return c.json<EndingResponse>({
       type: 'ending',

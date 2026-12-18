@@ -264,19 +264,27 @@ export function buildWeeklyComment({
   ].join('\n');
 }
 
-/** Valid choices of a finished run (every choice made), or null. */
-export function parseFinishedChoices(raw: unknown): Choices | null {
+/**
+ * Valid choices of a run that reached the lever: the body is assembled. Calibration may be
+ * missing, since the lever can be pulled without it.
+ */
+export function parseEndingChoices(raw: unknown): Choices | null {
   const choices = parseChoices(raw);
   if (
     !choices ||
     !choices.limbs ||
     !choices.heartPrep ||
     !choices.brain ||
-    !choices.restraints ||
-    !choices.calibration
+    !choices.restraints
   )
     return null;
   return choices;
+}
+
+/** Valid choices of a finished run (every choice made, calibration included), or null. */
+export function parseFinishedChoices(raw: unknown): Choices | null {
+  const choices = parseEndingChoices(raw);
+  return choices?.calibration ? choices : null;
 }
 
 /** Validates a share request. Only finished runs (every choice made) can be shared. */

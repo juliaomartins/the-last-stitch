@@ -4,12 +4,13 @@ export type OptionTally = { good: number; bad: number };
 
 /**
  * One week's recorded choices on a post: how many creators' choices were recorded, how many picked
- * each option (keyed `<choice>:<option>`) split by ending, and the sums of their dial settings.
+ * each option (keyed `<choice>:<option>`) split by ending, and the sums of the dial settings of
+ * the runs that set them (`dials.runs`; the lever can be pulled without calibrating).
  */
 export type WeeklyChoices = {
   runs: number;
   options: Record<string, OptionTally>;
-  dials: { voltage: number; frequency: number; sedation: number };
+  dials: { runs: number; voltage: number; frequency: number; sedation: number };
 };
 
 type OptionCopy = {
@@ -109,7 +110,7 @@ const MIN_RUNS = 3;
 const MIN_GAP = 0.25;
 const MIN_SIDE = 2;
 
-/** The hash increments for one finished run (the caller checks it is finished). */
+/** The hash increments for one run with an assembled body (the caller checks it). */
 export function choiceFields(
   choices: Choices,
   kind: EndingKind
@@ -121,6 +122,7 @@ export function choiceFields(
   }
   const { calibration } = choices;
   if (calibration) {
+    fields['dial:runs'] = 1;
     fields['dial:voltage'] = Math.round(calibration.voltage);
     fields['dial:frequency'] = Math.round(calibration.frequency);
     fields['dial:sedation'] = Math.round(calibration.sedation);
@@ -145,6 +147,7 @@ export function readWeeklyChoices(hash: Record<string, string>): WeeklyChoices {
     runs: count('runs'),
     options,
     dials: {
+      runs: count('dial:runs'),
       voltage: count('dial:voltage'),
       frequency: count('dial:frequency'),
       sedation: count('dial:sedation'),
@@ -190,11 +193,13 @@ function topChoices(week: WeeklyChoices, weekTotal: number): string[] {
     const pct = Math.round((top.n / total) * 100);
     lines.push(`| ${choice.row} | ${top.option.pick} | ${bar(pct)} ${pct}% |`);
   }
-  const avg = (sum: number) => Math.round(sum / week.runs);
-  const { voltage, frequency, sedation } = week.dials;
-  lines.push(
-    `| 🎛️ The dials (average) | ${avg(voltage)} kV · ${avg(frequency)} Hz · ${avg(sedation)}% sedation | |`
-  );
+  const { runs, voltage, frequency, sedation } = week.dials;
+  if (runs > 0) {
+    const avg = (sum: number) => Math.round(sum / runs);
+    lines.push(
+      `| 🎛️ The dials (average) | ${avg(voltage)} kV · ${avg(frequency)} Hz · ${avg(sedation)}% sedation | |`
+    );
+  }
   return lines;
 }
 

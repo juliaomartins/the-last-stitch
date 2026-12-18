@@ -395,6 +395,32 @@ describe('weekly report', () => {
     }
   });
 
+  it('counts the choices of runs that skipped calibration, without their dials', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-12-09T12:00:00Z')); // 2026-W50
+      devvit.user = 'victor';
+      await post('/ending', { kind: 'good', choices: gentleRun.choices });
+      devvit.user = 'elizabeth';
+      await post('/ending', { kind: 'good', choices: gentleRun.choices });
+      devvit.user = 'henry'; // never touched the dials: the awakening still happens, in rage
+      await post('/ending', {
+        kind: 'bad',
+        choices: { ...gentleRun.choices, calibration: null },
+      });
+
+      vi.setSystemTime(new Date('2026-12-14T00:05:00Z'));
+      await runWeekly();
+      const text = devvit.comments[0]?.text ?? '';
+      expect(text).toContain('### 🔬 Top choices this week');
+      expect(text).not.toContain('From the');
+      // Averaged over the two runs that set the dials (62 kV, 42 Hz, 30%), not all three.
+      expect(text).toContain('62 kV · 42 Hz · 30% sedation');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('still counts endings sent without choices, or with junk', async () => {
     vi.useFakeTimers();
     try {

@@ -4,6 +4,7 @@ import {
   buildShareComment,
   buildWeeklyComment,
   formatDuration,
+  parseEndingChoices,
   parseFinishedChoices,
   parseShareRequest,
   summarizeRun,
@@ -161,6 +162,19 @@ describe('buildWeeklyComment', () => {
       '**1 creator pulled the lever this week.** 1 creature woke gentle, 0 woke in rage.'
     );
     expect(text).not.toContain('🔬');
+  });
+});
+
+describe('parseEndingChoices', () => {
+  it('accepts an assembled body, calibrated or not', () => {
+    expect(parseEndingChoices(gentle)).toEqual(gentle);
+    expect(parseEndingChoices({ ...gentle, calibration: null })).toEqual({
+      ...gentle,
+      calibration: null,
+    });
+    expect(parseEndingChoices({ ...gentle, restraints: null })).toBeNull();
+    expect(parseEndingChoices(EMPTY_CHOICES)).toBeNull();
+    expect(parseEndingChoices('junk')).toBeNull();
   });
 });
 

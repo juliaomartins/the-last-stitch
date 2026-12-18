@@ -51,7 +51,7 @@ const prototype: WeeklyChoices = {
     'journal:read': { good: 3, bad: 2 },
     'journal:unread': { good: 4, bad: 3 },
   },
-  dials: { voltage: 732, frequency: 516, sedation: 372 },
+  dials: { runs: 12, voltage: 732, frequency: 516, sedation: 372 },
 };
 
 const OPTION_KEYS = Object.keys(prototype.options);
@@ -63,7 +63,7 @@ function evenWeek(overrides: Record<string, OptionTally>): WeeklyChoices {
   return {
     runs: 4,
     options: { ...options, ...overrides },
-    dials: { voltage: 240, frequency: 160, sedation: 120 },
+    dials: { runs: 4, voltage: 240, frequency: 160, sedation: 120 },
   };
 }
 
@@ -78,9 +78,23 @@ describe('choiceFields and readWeeklyChoices', () => {
       'words:spoke:good': 1,
       'blanket:covered:good': 1,
       'journal:read:good': 1,
+      'dial:runs': 1,
       'dial:voltage': 62,
       'dial:frequency': 42,
       'dial:sedation': 31,
+    });
+  });
+
+  it('records the choices of a run that skipped calibration, without dials', () => {
+    expect(choiceFields({ ...harsh, calibration: null }, 'bad')).toEqual({
+      runs: 1,
+      'brain:damaged:bad': 1,
+      'limbs:staples:bad': 1,
+      'heart:direct:bad': 1,
+      'restraints:tight:bad': 1,
+      'words:silent:bad': 1,
+      'blanket:uncovered:bad': 1,
+      'journal:unread:bad': 1,
     });
   });
 
@@ -110,7 +124,7 @@ describe('choiceFields and readWeeklyChoices', () => {
         'journal:read': { good: 1, bad: 0 },
         'journal:unread': { good: 0, bad: 1 },
       },
-      dials: { voltage: 142, frequency: 97, sedation: 41 },
+      dials: { runs: 2, voltage: 142, frequency: 97, sedation: 41 },
     });
   });
 });
@@ -140,6 +154,25 @@ describe('buildChoiceSections', () => {
       from = at;
     }
     expect(text).not.toContain('From the');
+  });
+
+  it('averages the dials over the runs that set them, and leaves them out when none did', () => {
+    const half = buildChoiceSections(
+      {
+        ...prototype,
+        dials: { runs: 6, voltage: 366, frequency: 258, sedation: 186 },
+      },
+      12
+    ).join('\n');
+    expect(half).toContain(
+      '| 🎛️ The dials (average) | 61 kV · 43 Hz · 31% sedation | |'
+    );
+    const none = buildChoiceSections(
+      { ...prototype, dials: { runs: 0, voltage: 0, frequency: 0, sedation: 0 } },
+      12
+    ).join('\n');
+    expect(none).not.toContain('🎛️');
+    expect(none).toContain('### 🔬 Top choices this week');
   });
 
   it('stays out of weeks with fewer than 3 recorded creators', () => {
