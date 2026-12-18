@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Comment = { id: string; text: string; runAs: string; pinned: boolean };
+type Comment = {
+  id: string;
+  text: string;
+  runAs: string;
+  author: string;
+  pinned: boolean;
+};
+
+/** The game's own Reddit account. */
+const APP_ACCOUNT = 'the-last-stitch';
 
 const hashes = new Map<string, Record<string, string>>();
 const strings = new Map<string, string>();
@@ -9,6 +18,9 @@ const devvit = vi.hoisted(() => ({
   context: { postId: 't3_test' as string | undefined },
   user: 'victor' as string | undefined,
   userCommentsAllowed: true,
+  /** Reddit accepts a comment "as the user" but publishes it from the game's account. */
+  userCommentsAsApp: false,
+  editFails: false,
   comments: [] as Comment[],
 }));
 
@@ -26,17 +38,26 @@ vi.mock('@devvit/web/server', () => ({
     }) => {
       if (runAs === 'USER' && !devvit.userCommentsAllowed)
         throw new Error('user actions not approved');
+      const asPlayer = runAs === 'USER' && !devvit.userCommentsAsApp;
       const comment: Comment = {
         id: `t1_${devvit.comments.length + 1}`,
         text,
         runAs,
+        author: asPlayer && devvit.user ? devvit.user : APP_ACCOUNT,
         pinned: false,
       };
       devvit.comments.push(comment);
       return {
         id: comment.id,
+        authorName: comment.author,
         distinguish: async (sticky: boolean) => {
           comment.pinned = sticky;
+        },
+        // Edits are made from the game's account, so only its own comments can be edited.
+        edit: async ({ text: next }: { text: string }) => {
+          if (devvit.editFails || comment.author !== APP_ACCOUNT)
+            throw new Error('cannot edit this comment');
+          comment.text = next;
         },
       };
     },
@@ -117,6 +138,8 @@ beforeEach(() => {
   devvit.context.postId = 't3_test';
   devvit.user = 'victor';
   devvit.userCommentsAllowed = true;
+  devvit.userCommentsAsApp = false;
+  devvit.editFails = false;
   devvit.comments.length = 0;
 });
 
@@ -200,6 +223,28 @@ describe('POST /share', () => {
     expect((await res.json()).postedAs).toBe('app');
     expect(devvit.comments[0]?.runAs).toBe('APP');
     expect(devvit.comments[0]?.text).toContain('u/victor shared their result');
+  });
+
+  it("names the player when Reddit publishes it from the game's account instead", async () => {
+    devvit.userCommentsAsApp = true;
+    const res = await post('/share', gentleRun);
+    expect(res.status).toBe(200);
+    expect((await res.json()).postedAs).toBe('app');
+    expect(devvit.comments).toHaveLength(1);
+    expect(devvit.comments[0]?.author).toBe(APP_ACCOUNT);
+    expect(devvit.comments[0]?.text).toMatch(/^\*u\/victor shared their result:\*/);
+    expect(devvit.comments[0]?.text).toContain('A Gentle Awakening');
+  });
+
+  it('keeps the shared comment when the name cannot be added', async () => {
+    devvit.userCommentsAsApp = true;
+    devvit.editFails = true;
+    const res = await post('/share', gentleRun);
+    expect(res.status).toBe(200);
+    expect((await res.json()).postedAs).toBe('app');
+    // The comment is up, so sharing again right away is still a repeat.
+    expect((await post('/share', gentleRun)).status).toBe(429);
+    expect(devvit.comments).toHaveLength(1);
   });
 
   it('builds the result on the server, ignoring anything else the client sends', async () => {

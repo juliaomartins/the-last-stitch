@@ -169,6 +169,21 @@ api.post('/share', async (c) => {
         runAs: 'APP',
       });
     }
+    // Reddit can accept a comment "as the user" yet publish it from the game's account (until the
+    // app is approved to post for players). Then the game edits its own comment to name the
+    // player, so nobody's result is anonymous.
+    if (
+      postedAs === 'user' &&
+      comment.authorName.toLowerCase() !== username.toLowerCase()
+    ) {
+      postedAs = 'app';
+      try {
+        await comment.edit({ text: buildShareComment(run, username) });
+      } catch (error) {
+        // The result is up either way; posting it twice would be worse than a missing name.
+        console.warn(`Could not add the player's name to ${comment.id}: ${error}`);
+      }
+    }
     await redis.set(cooldown, comment.id, {
       expiration: new Date(Date.now() + SHARE_COOLDOWN_MS),
     });

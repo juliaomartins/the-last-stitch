@@ -78,7 +78,7 @@ The ending screen shows your time played (pauses not counted) and the four vital
 - for a bad ending, why it woke in rage, stat by stat, right under the numbers;
 - the choices you made.
 
-The server rebuilds the result from your choices with the game's own rules, and the Night line from its own record of your night, so a shared comment can only show a result the game can produce, never text sent by the browser. It posts from your Reddit account; if Reddit refuses that (posting as the user needs Reddit's approval for the app), the game's account posts it and names you. You can also copy the text and paste it yourself. One share every two minutes per player and post.
+The server rebuilds the result from your choices with the game's own rules, and the Night line from its own record of your night, so a shared comment can only show a result the game can produce, never text sent by the browser. It posts from your Reddit account. If Reddit refuses that, or publishes it from the game's account instead (posting as the user needs Reddit's approval for the app), the game's account posts it and names you, so a shared result is never anonymous. You can also copy the text and paste it yourself. One share every two minutes per player and post.
 
 ### Weekly community report
 
