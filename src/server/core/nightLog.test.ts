@@ -21,7 +21,9 @@ describe('the word bank', () => {
     for (const w of words) {
       expect(w.prompt.toUpperCase()).not.toContain(w.answer);
       expect(w.fact.length).toBeGreaterThan(10);
+      // Prompt and fact are painted on the board's plate, which must stay readable on a phone.
       expect(w.prompt.length).toBeLessThanOrEqual(110);
+      expect(w.fact.length).toBeLessThanOrEqual(120);
     }
   });
 

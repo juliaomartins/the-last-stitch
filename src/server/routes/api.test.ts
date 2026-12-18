@@ -86,6 +86,7 @@ vi.mock('@devvit/web/server', () => ({
 const { api } = await import('./api');
 const { scheduler } = await import('./scheduler');
 const { buildPuzzle } = await import('../core/nightLog');
+const { pairForNight } = await import('../content/nightWords');
 
 const post = (path: string, body: unknown) =>
   api.request(path, {
@@ -298,10 +299,11 @@ describe('weekly report', () => {
 });
 
 describe('the Night Log', () => {
-  // 2026-12-17 is night 4: THUNDER and WALTON.
+  // 2026-12-17 is night 4.
   const NIGHT = 4;
   const NOON = new Date('2026-12-17T12:00:00Z');
-  const answers = ['THUNDER', 'WALTON'] as const;
+  const [bodyWord, novelWord] = pairForNight(NIGHT);
+  const answers = [bodyWord.answer, novelWord.answer] as const;
 
   type View = { fixed: (string | null)[]; tray: string[] };
 
@@ -330,10 +332,10 @@ describe('the Night Log', () => {
     const body = await tonight();
     expect(body.night).toBe(NIGHT);
     expect(body.nextAt).toBe(Date.parse('2026-12-18T00:00:00Z'));
-    expect(JSON.stringify(body)).not.toContain('THUNDER');
-    expect(JSON.stringify(body)).not.toContain('WALTON');
+    expect(JSON.stringify(body)).not.toContain(answers[0]);
+    expect(JSON.stringify(body)).not.toContain(answers[1]);
     const [lab, novel] = body.words;
-    expect(lab.category).toBe('The Laboratory');
+    expect(lab.category).toBe('The Body');
     expect(novel.category).toBe('The Novel');
     for (const [i, view] of [lab, novel].entries()) {
       const puzzle = buildPuzzle(NIGHT, i === 0 ? 0 : 1);
@@ -352,8 +354,8 @@ describe('the Night Log', () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body).toMatchObject({ correct: false, first: 'wrong' });
-    expect(body.reveal.letter).toBe('THUNDER'.charAt(body.reveal.index));
-    expect(JSON.stringify(body)).not.toContain('THUNDER');
+    expect(body.reveal.letter).toBe(answers[0].charAt(body.reveal.index));
+    expect(JSON.stringify(body)).not.toContain(answers[0]);
 
     const after = (await tonight()).words[0];
     expect(after.fixed[body.reveal.index]).toBe(body.reveal.letter);
@@ -366,10 +368,10 @@ describe('the Night Log', () => {
       complete: false,
       percentFirstTry: 0,
     });
-    expect(solved.fact).toMatch(/kilometres/);
+    expect(solved.fact).toBe(bodyWord.fact);
     const view = (await tonight()).words[0];
     expect(view).toMatchObject({ done: true, first: 'wrong', tray: [] });
-    expect(view.fixed.join('')).toBe('THUNDER');
+    expect(view.fixed.join('')).toBe(answers[0]);
   });
 
   it('can always be finished: every wrong try reveals a new letter', async () => {
@@ -380,7 +382,7 @@ describe('the Night Log', () => {
       view = (await tonight()).words[1];
       if (view.fixed.every((l) => l !== null)) break;
     }
-    expect(view.fixed.join('')).toBe('WALTON');
+    expect(view.fixed.join('')).toBe(answers[1]);
     expect((await (await guess(1, right(1))).json()).correct).toBe(true);
   });
 
@@ -443,8 +445,8 @@ describe('the Night Log', () => {
     const text = devvit.comments[0]?.text ?? '';
     expect(text).toContain('🌙 **Night 4 · first words:** ✗ ✓');
     expect(text).toContain('Neural stability −5 · Creature trust +5');
-    expect(text).not.toContain('THUNDER');
-    expect(text).not.toContain('WALTON');
+    expect(text).not.toContain(answers[0]);
+    expect(text).not.toContain(answers[1]);
   });
 
   it('ignores a night the player never completed', async () => {

@@ -9,7 +9,7 @@ import {
 import type { NightWord } from './nightLog';
 
 const heart = (change: Partial<NightWord> = {}): NightWord => ({
-  category: 'The Laboratory',
+  category: 'The Body',
   prompt: 'Which organ pumps blood through the body?',
   board: createBoard(['H', null, 'A', null, 'T'], [...'XWEAR']),
   trayCount: 5,
@@ -58,7 +58,7 @@ const text = (i: PlateInput) => {
 describe('the Night Log plate', () => {
   it('asks the question with the night, word number and category, never the answer', () => {
     const c = plateContent(input());
-    expect(c.header).toBe('Night 4 · I · The Laboratory');
+    expect(c.header).toBe('Night 4 · I · The Body');
     expect(c.lines[0]).toEqual({
       text: 'Which organ pumps blood through the body?',
       tone: 'ink',

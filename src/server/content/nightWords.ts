@@ -10,307 +10,310 @@ export type NightWord = {
   fact: string;
 };
 
-/** Word I, "The Laboratory": general knowledge with a laboratory flavour. */
-const LABORATORY: NightWord[] = [
+/**
+ * Word I, "The Body": easy, everyday questions about the human body (what Victor is putting
+ * together), each with a fact worth remembering.
+ */
+const BODY: NightWord[] = [
   {
-    prompt: 'Which organ pumps blood through the body?',
+    prompt: 'Which organ pumps blood around the body?',
     answer: 'HEART',
-    fact: 'An adult heart beats around 100,000 times a day.',
+    fact: 'An adult heart beats about 100,000 times a day: some 2.5 billion times in a lifetime.',
   },
   {
-    prompt: 'Which organ holds about 86 billion nerve cells?',
-    answer: 'BRAIN',
-    fact: 'The brain is about 2% of your weight but uses about 20% of your energy.',
-  },
-  {
-    prompt: 'What giant electric spark leaps between storm clouds and the ground?',
-    answer: 'LIGHTNING',
-    fact: 'A bolt heats the air around it to about 30,000 °C, several times hotter than the surface of the Sun.',
-  },
-  {
-    prompt: 'What do you hear when lightning makes the air expand suddenly?',
-    answer: 'THUNDER',
-    fact: 'Count the seconds from flash to rumble and divide by three: that is roughly the distance in kilometres.',
-  },
-  {
-    prompt: 'Which Italian scientist built the first electric battery in 1800?',
-    answer: 'VOLTA',
-    fact: 'The volt is named after Alessandro Volta and his "voltaic pile".',
-  },
-  {
-    prompt: "Which Italian scientist made dead frogs' legs twitch with electricity in the 1780s?",
-    answer: 'GALVANI',
-    fact: 'Luigi Galvani believed living things made their own "animal electricity".',
-  },
-  {
-    prompt: 'What frame of 206 bones holds up an adult human body?',
-    answer: 'SKELETON',
-    fact: 'Babies are born with around 300 bones; many fuse together as they grow.',
-  },
-  {
-    prompt: 'What is the longest bone in the human body?',
-    answer: 'FEMUR',
-    fact: "The thigh bone is roughly a quarter of a person's height.",
-  },
-  {
-    prompt: 'What is the smallest bone in the body, deep inside the ear?',
-    answer: 'STAPES',
-    fact: 'It is about 3 mm long and shaped like a stirrup.',
+    prompt: 'Which two organs fill with air every time you breathe in?',
+    answer: 'LUNGS',
+    fact: 'Your left lung is a little smaller than your right, to make room for your heart.',
   },
   {
     prompt: 'What is the largest organ of the human body?',
     answer: 'SKIN',
-    fact: "Your skin's outer layer replaces itself about once a month.",
+    fact: 'You shed tens of thousands of skin cells every minute, and new ones keep growing beneath.',
   },
   {
-    prompt: 'What is the hardest substance in the human body?',
-    answer: 'ENAMEL',
-    fact: 'Tooth enamel is harder than bone, but it cannot grow back once it is lost.',
+    prompt: 'Which organ do you use for thinking and memory?',
+    answer: 'BRAIN',
+    fact: 'The brain is about 2% of your weight but uses about 20% of your energy.',
   },
   {
-    prompt: 'Which gas do your lungs take from the air to keep you alive?',
-    answer: 'OXYGEN',
-    fact: 'About 21% of the air we breathe is oxygen.',
+    prompt: 'An adult skeleton is made of 206 of these. What are they?',
+    answer: 'BONES',
+    fact: 'Babies are born with around 300 bones; many fuse together as they grow.',
   },
   {
-    prompt: 'Which gas makes up about 78% of the air?',
-    answer: 'NITROGEN',
-    fact: 'Liquid nitrogen boils at −196 °C.',
+    prompt: 'What do you do with your mouth wide open when you are tired or bored?',
+    answer: 'YAWN',
+    fact: 'Yawning is catching: even reading about it can make you yawn.',
   },
   {
-    prompt: 'What is the lightest and most common element in the universe?',
-    answer: 'HYDROGEN',
-    fact: 'Hydrogen is about three quarters of all the ordinary matter in the universe.',
+    prompt: 'Which organ mixes your food with strong acid to start digesting it?',
+    answer: 'STOMACH',
+    fact: 'Its lining coats itself in mucus so that its own acid does not digest it.',
   },
   {
-    prompt: 'Which metal is liquid at room temperature?',
-    answer: 'MERCURY',
-    fact: 'Old thermometers used mercury because it expands evenly as it warms.',
+    prompt: 'How many senses do humans commonly have?',
+    answer: 'FIVE',
+    fact: 'Sight, hearing, smell, taste and touch, though scientists also count others, such as balance.',
   },
   {
-    prompt: 'Which reddish metal is used in most electric wires?',
-    answer: 'COPPER',
-    fact: 'Only silver conducts electricity better than copper.',
-  },
-  {
-    prompt: 'The word "electricity" comes from the Greek name of which golden fossil resin?',
-    answer: 'AMBER',
-    fact: 'Rubbed amber picks up dust and feathers; the Greeks called it "elektron".',
-  },
-  {
-    prompt: 'What attracts iron and always has a north and a south pole?',
-    answer: 'MAGNET',
-    fact: 'Cut a magnet in half and you get two magnets, each with both poles.',
-  },
-  {
-    prompt: 'Which tool uses a magnetised needle to point north?',
-    answer: 'COMPASS',
-    fact: "The needle lines up with the Earth's own magnetic field.",
-  },
-  {
-    prompt: 'Which English scientist discovered how to make electricity with a moving magnet in 1831?',
-    answer: 'FARADAY',
-    fact: "Michael Faraday's discovery is the principle behind every electric generator.",
-  },
-  {
-    prompt: 'Which scientist described gravity and three laws of motion in 1687?',
-    answer: 'NEWTON',
-    fact: 'The unit of force, the newton, is named after Isaac Newton.',
-  },
-  {
-    prompt: 'Which naturalist sailed on HMS Beagle and wrote On the Origin of Species?',
-    answer: 'DARWIN',
-    fact: 'On the Origin of Species was published in 1859.',
-  },
-  {
-    prompt: 'Which English doctor made the first vaccine, against smallpox, in 1796?',
-    answer: 'JENNER',
-    fact: 'Edward Jenner used cowpox; "vaccine" comes from "vacca", Latin for cow.',
-  },
-  {
-    prompt: 'What is a nerve cell that carries electrical signals called?',
-    answer: 'NEURON',
-    fact: 'Some nerve signals travel at more than 100 metres per second.',
-  },
-  {
-    prompt: 'What do doctors feel at your wrist to count your heartbeats?',
-    answer: 'PULSE',
-    fact: 'A resting adult pulse is usually between 60 and 100 beats a minute.',
-  },
-  {
-    prompt: 'Which pair of organs fill with air when you breathe in?',
-    answer: 'LUNGS',
-    fact: 'The left lung is a little smaller than the right, to make room for the heart.',
-  },
-  {
-    prompt: 'Which organ can grow back after part of it is removed?',
-    answer: 'LIVER',
-    fact: 'The liver can regrow to full size from as little as about a quarter of it.',
-  },
-  {
-    prompt: 'Which bean-shaped organ filters your blood?',
-    answer: 'KIDNEY',
-    fact: 'People can live a healthy life with only one of their two kidneys.',
-  },
-  {
-    prompt: 'What is the yellowish liquid part of blood called?',
-    answer: 'PLASMA',
-    fact: "Plasma is a little over half of your blood's volume.",
-  },
-  {
-    prompt: 'Which layer at the back of the eye turns light into nerve signals?',
-    answer: 'RETINA',
-    fact: 'The image on the retina is upside down; the brain turns it the right way up.',
-  },
-  {
-    prompt: 'Which sea creature has three hearts and blue blood?',
-    answer: 'OCTOPUS',
-    fact: 'Two of its hearts pump blood through the gills, the third to the rest of the body.',
-  },
-  {
-    prompt: 'Which large black bird is said to guard the Tower of London?',
-    answer: 'RAVEN',
-    fact: 'Legend says the kingdom will fall if the ravens ever leave the Tower.',
-  },
-  {
-    prompt: 'Which eight-legged creature spins silk?',
-    answer: 'SPIDER',
-    fact: 'Weight for weight, some spider silk is stronger than steel.',
-  },
-  {
-    prompt: 'What is it called when the Moon hides the Sun?',
-    answer: 'ECLIPSE',
-    fact: 'A total solar eclipse lasts at most about seven and a half minutes in one place.',
-  },
-  {
-    prompt: 'What is the largest planet in our solar system?',
-    answer: 'JUPITER',
-    fact: 'More than 1,300 Earths could fit inside Jupiter.',
-  },
-  {
-    prompt: 'Which planet is the hottest in our solar system?',
-    answer: 'VENUS',
-    fact: 'Its thick clouds trap heat, so it is hotter than Mercury, though farther from the Sun.',
-  },
-  {
-    prompt: 'Which planet is famous for its bright rings of ice and rock?',
-    answer: 'SATURN',
-    fact: 'Saturn is so light for its size that it would float in a big enough bath.',
-  },
-  {
-    prompt: 'What arc of colours appears when sunlight shines through raindrops?',
-    answer: 'RAINBOW',
-    fact: 'Each raindrop splits white light into colours, like a tiny prism.',
-  },
-  {
-    prompt: 'What stick of wax and wick lit laboratories before gas and electric light?',
-    answer: 'CANDLE',
-    fact: 'Tallow candles, made from animal fat, were cheaper than beeswax but smoky and smelly.',
-  },
-  {
-    prompt: 'What small, very sharp knife does a surgeon use?',
-    answer: 'SCALPEL',
-    fact: 'Modern scalpels usually have blades that are thrown away after one use.',
-  },
-  {
-    prompt: 'What is one loop of thread through a wound called?',
-    answer: 'STITCH',
-    fact: 'Some stitches are made of thread the body slowly absorbs, so they never need removing.',
-  },
-  {
-    prompt: "What is the study of the body's structure called?",
-    answer: 'ANATOMY',
-    fact: "Andreas Vesalius's illustrated anatomy book of 1543 changed how doctors learned the body.",
-  },
-  {
-    prompt: 'What bony case protects the brain?',
+    prompt: 'Which bony case protects your brain?',
     answer: 'SKULL',
-    fact: 'The adult skull has 22 bones, most joined by fixed seams called sutures.',
+    fact: 'It is made of 22 bones, and only one of them moves freely: your lower jaw.',
   },
   {
-    prompt: 'What tough cord joins a muscle to a bone?',
-    answer: 'TENDON',
-    fact: 'The Achilles tendon, at the back of the heel, is the strongest in the body.',
+    prompt: 'Which two bean-shaped organs filter waste from the blood and make urine?',
+    answer: 'KIDNEYS',
+    fact: 'Together they filter about 180 litres of fluid a day, yet you pass only 1 to 2 litres.',
   },
   {
-    prompt: 'What is the clear window at the front of the eye called?',
-    answer: 'CORNEA',
-    fact: 'The cornea has no blood vessels; it takes its oxygen straight from the air.',
+    prompt: 'What do you bite and chew with? Most adults have 32.',
+    answer: 'TEETH',
+    fact: 'Children have 20 baby teeth, which start to fall out at around age six.',
   },
   {
-    prompt: 'What slow river of ice creeps down a mountain valley?',
-    answer: 'GLACIER',
-    fact: 'The Mer de Glace on Mont Blanc is the longest glacier in France.',
+    prompt: 'What sudden burst of air clears dust and germs out of your nose?',
+    answer: 'SNEEZE',
+    fact: 'Your eyes almost always close by reflex when you sneeze.',
   },
   {
-    prompt: 'What instrument did Galileo turn to the night sky in 1609?',
-    answer: 'TELESCOPE',
-    fact: 'With it he discovered four moons circling Jupiter.',
+    prompt: 'Which organ processes nutrients and removes harmful substances from the blood?',
+    answer: 'LIVER',
+    fact: 'It can regrow: a liver can return to full size after part of it is removed.',
   },
   {
-    prompt: 'What instrument first showed scientists cells and tiny living things?',
-    answer: 'MICROSCOPE',
-    fact: 'In the 1670s Antonie van Leeuwenhoek saw what he called "animalcules" through his lenses.',
+    prompt: 'What is the black circle in the middle of your eye that lets in light?',
+    answer: 'PUPIL',
+    fact: 'Your pupils widen in the dark, and also when you see something that interests you.',
   },
   {
-    prompt: 'Which light gas makes balloons float and voices squeaky?',
-    answer: 'HELIUM',
-    fact: "Helium was found in the Sun's light in 1868, years before it was found on Earth.",
+    prompt: 'What salty water does your skin release to cool you down?',
+    answer: 'SWEAT',
+    fact: 'You have 2 to 4 million sweat glands, packed most tightly on your palms and soles.',
   },
   {
-    prompt: 'Which metal in your blood carries oxygen inside red cells?',
-    answer: 'IRON',
-    fact: 'The iron in haemoglobin is what makes blood red.',
-  },
-  {
-    prompt: 'Which metal conducts electricity better than any other?',
-    answer: 'SILVER',
-    fact: 'It is too costly for most wires, so copper is used instead.',
-  },
-  {
-    prompt: 'What goes from new to full and back every 29.5 days?',
-    answer: 'MOON',
-    fact: 'We always see the same side of the Moon from Earth.',
-  },
-  {
-    prompt: 'What icy wanderer grows a glowing tail as it nears the Sun?',
-    answer: 'COMET',
-    fact: "Halley's Comet returns about every 76 years; it is next due in 2061.",
-  },
-  {
-    prompt: 'Which inventor gave his name to a coil that throws huge electric sparks?',
-    answer: 'TESLA',
-    fact: 'Nikola Tesla built his coil in 1891. There is one in this laboratory.',
-  },
-  {
-    prompt: 'What is the smallest unit of a chemical element?',
-    answer: 'ATOM',
-    fact: 'Most of an atom is empty space around a tiny, heavy nucleus.',
-  },
-  {
-    prompt: 'What are the remains of an ancient creature preserved in rock called?',
-    answer: 'FOSSIL',
-    fact: "Mary Anning found famous fossil sea reptiles on England's coast in the early 1800s.",
-  },
-  {
-    prompt: 'What mountain can erupt with lava and ash?',
-    answer: 'VOLCANO',
-    fact: 'The 1815 eruption of Mount Tambora brought 1816, the "Year Without a Summer", when Frankenstein was imagined.',
-  },
-  {
-    prompt: 'Which instrument measures air pressure to warn of storms?',
-    answer: 'BAROMETER',
-    fact: 'A falling barometer often means bad weather is on its way.',
-  },
-  {
-    prompt: 'What is the smallest living unit of your body?',
-    answer: 'CELL',
-    fact: 'Your body is made of tens of trillions of cells.',
-  },
-  {
-    prompt: 'What red fluid carries oxygen around your body?',
+    prompt: 'What red liquid carries oxygen and food to every part of the body?',
     answer: 'BLOOD',
-    fact: 'An adult has about five litres of blood.',
+    fact: 'An adult has about 5 litres of it, and it travels all round the body in about a minute.',
+  },
+  {
+    prompt: 'Which joint lets your arm bend in the middle?',
+    answer: 'ELBOW',
+    fact: 'The "funny bone" is not a bone: it is a nerve passing close to the skin at your elbow.',
+  },
+  {
+    prompt: 'What does your body need each night to rest, while your brain stores memories?',
+    answer: 'SLEEP',
+    fact: 'Adults need about 7 to 9 hours of it a night, and teenagers need even more.',
+  },
+  {
+    prompt: 'Which column of small bones runs down the middle of your back?',
+    answer: 'SPINE',
+    fact: 'You are about 1 cm taller in the morning: the discs in your spine settle during the day.',
+  },
+  {
+    prompt: 'Which muscle in your mouth helps you taste, chew and speak?',
+    answer: 'TONGUE',
+    fact: 'Your taste buds are replaced about every two weeks.',
+  },
+  {
+    prompt: 'Which gas do your lungs take from the air for your blood to carry?',
+    answer: 'OXYGEN',
+    fact: 'Air is only about 21% oxygen; most of the rest is nitrogen.',
+  },
+  {
+    prompt: 'When you are cold or scared, tiny muscles raise your hairs and make these.',
+    answer: 'GOOSEBUMPS',
+    fact: 'A leftover from furry ancestors, whose raised fur kept them warm or made them look bigger.',
+  },
+  {
+    prompt: 'What pulls on your bones to make your body move?',
+    answer: 'MUSCLES',
+    fact: 'You have more than 600 of them, making up about a third of your body weight.',
+  },
+  {
+    prompt: 'What is the smallest bone in the body, found in the middle ear?',
+    answer: 'STAPES',
+    fact: 'It is about 3 mm long and shaped like a stirrup, which is what its Latin name means.',
+  },
+  {
+    prompt: 'Which part of your face warms the air you breathe and helps you smell?',
+    answer: 'NOSE',
+    fact: 'Much of what we call flavour is really smell, which is why food tastes dull with a cold.',
+  },
+  {
+    prompt: 'What is the longest bone in the body, found in your thigh?',
+    answer: 'FEMUR',
+    fact: 'It is roughly a quarter of your height.',
+  },
+  {
+    prompt: 'Which salty liquid keeps your eyes clean and wet?',
+    answer: 'TEARS',
+    fact: 'You make them all the time, not only when you cry: each blink spreads a thin film over your eyes.',
+  },
+  {
+    prompt: 'Which organ behind the stomach makes insulin?',
+    answer: 'PANCREAS',
+    fact: 'Insulin was first given to a patient in 1922: a 14-year-old boy in Toronto.',
+  },
+  {
+    prompt: 'Which digit on your hand can touch all of the others?',
+    answer: 'THUMB',
+    fact: 'It has two bones, while each of your other fingers has three.',
+  },
+  {
+    prompt: 'Which blood vessels carry blood back to your heart?',
+    answer: 'VEINS',
+    fact: 'They have tiny valves inside that stop your blood flowing backwards.',
+  },
+  {
+    prompt: 'What grows from your scalp about 1 cm a month?',
+    answer: 'HAIR',
+    fact: 'Losing 50 to 100 hairs from your head every day is perfectly normal.',
+  },
+  {
+    prompt: 'Which curved bones form a cage around your heart and lungs?',
+    answer: 'RIBS',
+    fact: 'Most people have 12 pairs of them, men and women alike.',
+  },
+  {
+    prompt: 'What can you feel at your wrist each time your heart beats?',
+    answer: 'PULSE',
+    fact: "A resting adult's pulse is usually between 60 and 100 beats a minute.",
+  },
+  {
+    prompt: 'What tough cords connect muscles to bones?',
+    answer: 'TENDONS',
+    fact: 'The Achilles tendon, at the back of your heel, is the strongest in the body.',
+  },
+  {
+    prompt: 'What is the coloured ring of your eye called?',
+    answer: 'IRIS',
+    fact: 'No two are alike: even identical twins have different iris patterns.',
+  },
+  {
+    prompt: 'Which liquid in your mouth starts breaking down food as you chew?',
+    answer: 'SALIVA',
+    fact: 'You make around a litre of it every day.',
+  },
+  {
+    prompt: 'Which small bone protects the front of your knee joint?',
+    answer: 'KNEECAP',
+    fact: 'Babies are born with kneecaps of soft cartilage, which turn to bone in early childhood.',
+  },
+  {
+    prompt: 'A healthy body is about 37 degrees on which temperature scale?',
+    answer: 'CELSIUS',
+    fact: 'That is 98.6 °F, and your temperature is usually lowest in the early morning.',
+  },
+  {
+    prompt: 'The brain controls the body by sending messages along these.',
+    answer: 'NERVES',
+    fact: 'The fastest nerve signals travel at over 100 metres a second: more than 360 km an hour.',
+  },
+  {
+    prompt: 'What hard plates protect the tips of your fingers and toes?',
+    answer: 'NAILS',
+    fact: 'Fingernails grow about 3 mm a month, two to three times faster than toenails.',
+  },
+  {
+    prompt: 'What is the hard white outer layer of a tooth called?',
+    answer: 'ENAMEL',
+    fact: 'It is the hardest substance in the human body, harder even than bone.',
+  },
+  {
+    prompt: 'Which dome-shaped muscle under your lungs helps you breathe?',
+    answer: 'DIAPHRAGM',
+    fact: 'A hiccup is a sudden twitch of it; the "hic" is your vocal cords snapping shut.',
+  },
+  {
+    prompt: 'Which muscle bulges at the front of your upper arm when you bend it?',
+    answer: 'BICEPS',
+    fact: 'Its name is Latin for "two-headed": the muscle splits into two parts at the top.',
+  },
+  {
+    prompt: 'What soft tissue inside your bones makes new blood cells?',
+    answer: 'MARROW',
+    fact: 'It makes hundreds of billions of new blood cells every day.',
+  },
+  {
+    prompt: 'Which thin skin inside your ear shakes when sound reaches it?',
+    answer: 'EARDRUM',
+    fact: 'Its shaking passes through the three smallest bones in your body to your inner ear.',
+  },
+  {
+    prompt: 'Every part of your body is built from these tiny living units. What are they?',
+    answer: 'CELLS',
+    fact: 'An adult body is made of around 30 trillion of them.',
+  },
+  {
+    prompt: 'Which blood vessels carry blood away from your heart?',
+    answer: 'ARTERIES',
+    fact: 'Laid end to end, your blood vessels would stretch about 100,000 km, more than twice round the Earth.',
+  },
+  {
+    prompt: 'Which joint joins your hand to your arm?',
+    answer: 'WRIST',
+    fact: 'It is made of eight small bones, called carpals.',
+  },
+  {
+    prompt: 'Which stretchy organ stores urine until you go to the toilet?',
+    answer: 'BLADDER',
+    fact: "An adult's can comfortably hold about 400 to 600 millilitres.",
+  },
+  {
+    prompt: 'What instructions, passed down from your parents, help decide your eye colour?',
+    answer: 'GENES',
+    fact: 'Any two people share about 99.9% of their DNA.',
+  },
+  {
+    prompt: 'What tough bands connect one bone to another at a joint?',
+    answer: 'LIGAMENTS',
+    fact: 'A sprained ankle means these bands have been stretched or torn.',
+  },
+  {
+    prompt: 'Which layer at the back of the eye turns light into signals for the brain?',
+    answer: 'RETINA',
+    fact: 'The image on it is upside down; your brain turns it the right way up.',
+  },
+  {
+    prompt: 'Which mineral, found in milk, helps build strong bones and teeth?',
+    answer: 'CALCIUM',
+    fact: 'About 99% of the calcium in your body is stored in your bones and teeth.',
+  },
+  {
+    prompt: 'Which tiny blood cells clump together to stop a cut from bleeding?',
+    answer: 'PLATELETS',
+    fact: 'Within seconds of a cut, they start sticking together to plug it.',
+  },
+  {
+    prompt: 'Which organ on the left of your belly removes worn-out red blood cells?',
+    answer: 'SPLEEN',
+    fact: 'You can live without it: other organs take over most of its work.',
+  },
+  {
+    prompt: 'Which hormone helps sugar move from your blood into your cells?',
+    answer: 'INSULIN',
+    fact: 'Its discovery in 1921 won a Nobel Prize just two years later.',
+  },
+  {
+    prompt: 'After the stomach, food passes into this long, coiled tube. What is it?',
+    answer: 'INTESTINE',
+    fact: 'Millions of tiny finger-like villi line it and soak up the goodness from your food.',
+  },
+  {
+    prompt: 'What is the pale yellow liquid part of blood called?',
+    answer: 'PLASMA',
+    fact: 'It makes up more than half of your blood, and it is about 90% water.',
+  },
+  {
+    prompt: 'Which small pouch on the large intestine sometimes has to be removed?',
+    answer: 'APPENDIX',
+    fact: 'Long thought useless, it may in fact store helpful gut bacteria.',
+  },
+  {
+    prompt: 'What are the nerve cells that carry messages in your brain called?',
+    answer: 'NEURONS',
+    fact: 'Your brain has about 86 billion of them.',
   },
 ];
 
@@ -620,11 +623,11 @@ const NOVEL: NightWord[] = [
 
 export type NightPair = readonly [NightWord, NightWord];
 
-/** Night N's two words, in order: the Laboratory, then the Novel. */
-export const NIGHT_PAIRS: NightPair[] = LABORATORY.map((lab, i) => {
+/** Night N's two words, in order: the Body, then the Novel. */
+export const NIGHT_PAIRS: NightPair[] = BODY.map((body, i) => {
   const novel = NOVEL[i];
   if (!novel) throw new Error(`Night ${i + 1} has no novel word`);
-  return [lab, novel];
+  return [body, novel];
 });
 
 export function pairForNight(night: number): NightPair {

@@ -54,7 +54,7 @@ The game screen stays quiet, so the laboratory gets your attention:
 
 When you pull the lever, the storm holds the creature in the surge and a brass letter board rises from the control console, right in the laboratory: tonight's two **first words**. A new pair arrives every day at 00:00 UTC, the same for everyone (Night 1 was 14 December 2026).
 
-- **Word I, The Laboratory,** is general knowledge; **Word II, The Novel,** is about Mary Shelley's *Frankenstein* (1818).
+- **Word I, The Body,** is an easy, everyday question about the human body (for example *Which organ pumps blood around the body?* → `HEART`); **Word II, The Novel,** is about Mary Shelley's *Frankenstein* (1818). Each answer comes with a short fact worth remembering.
 - Each word shows with blanks, like `H _ A _ T`, over a tray of brass letters such as `X W E A R`. Your 3D hand follows the pointer over the board. Click or tap a letter and the hand carries it to the next empty slot; click or tap a placed letter and it goes back to the tray. On a keyboard, type the letters and use Backspace; the hand moves the same way.
 - A full word is checked at once. Right: **+5**. Wrong: **−5**, and one correct letter is set in place so you can fix the word. Word I moves **neural stability**, Word II **creature trust**, so tonight's words can tip the ending.
 - Only the **first full try** of each word counts. Later tries in the same night, and later runs that night, reuse that result, so replaying does not farm the +5.

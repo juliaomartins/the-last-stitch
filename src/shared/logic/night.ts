@@ -32,7 +32,7 @@ export const WORD_STATS: readonly [keyof Stats, keyof Stats] = [
 
 export const WORD_EFFECT = 5;
 
-export const WORD_CATEGORIES = ['The Laboratory', 'The Novel'] as const;
+export const WORD_CATEGORIES = ['The Body', 'The Novel'] as const;
 
 /** The stat change one word makes. */
 export function wordDelta(outcome: WordOutcome): number {
