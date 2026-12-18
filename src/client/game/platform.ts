@@ -7,6 +7,8 @@ type LabDebug = {
   scene: Scene;
   look: { yaw: number; pitch: number };
   audio: () => unknown;
+  /** The Night Log's letter board: what it asks of the hand and the camera. */
+  board: { hand: unknown; view: unknown };
 };
 
 declare global {

@@ -7,6 +7,7 @@ import { promptFor, useGame } from '../state/gameStore';
 import { useSettings } from '../state/settingsStore';
 import { awakeningClock, awakeningElapsed, TIMELINE } from './awakening';
 import { findInteractId, interactables } from './Interactable';
+import { boardView, handTarget } from './handTarget';
 import { COLLIDERS, PLAYER, ROOM, TABLE } from './layout';
 import { inputStats } from './inputStats';
 import { playerState } from './playerState';
@@ -144,6 +145,7 @@ export function Player() {
         scene,
         look: look.current,
         audio: audioDebug,
+        board: { hand: handTarget, view: boardView },
       };
     }
 
@@ -310,6 +312,11 @@ export function Player() {
       direct(clock.elapsedTime, dt);
       return;
     }
+    // Tonight's letter board: the camera frames it and holds still while the hand works.
+    if (boardView.active) {
+      boardCamera(dt);
+      return;
+    }
     if (s.phase === 'title') {
       titleCamera(clock.elapsedTime, dt);
       return;
@@ -466,6 +473,14 @@ export function Player() {
     titleShot.m.lookAt(camera.position, titleShot.target, camera.up);
     titleShot.q.setFromRotationMatrix(titleShot.m);
     camera.quaternion.slerp(titleShot.q, k);
+  }
+
+  function boardCamera(dt: number) {
+    const k = reducedMotion ? 1 : 1 - Math.exp(-dt * 3.2);
+    camera.position.lerp(boardView.eye, k);
+    tmpM.lookAt(boardView.eye, boardView.target, camera.up);
+    tmpQ.setFromRotationMatrix(tmpM);
+    camera.quaternion.slerp(tmpQ, k);
   }
 
   function direct(now: number, dt: number) {

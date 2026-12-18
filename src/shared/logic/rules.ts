@@ -48,9 +48,12 @@ export function closeness(value: number, [min, max]: [number, number]): number {
   return Math.max(0, 1 - distance / FALLOFF);
 }
 
-function clamp(value: number): number {
+/** Vital signs run from 0 to 100, in whole numbers. */
+export function clampStat(value: number): number {
   return Math.round(Math.min(100, Math.max(0, value)));
 }
+
+const clamp = clampStat;
 
 export function sedationEffect(sedation: number): number {
   const [min, max] = OPTIMAL_RANGES.sedation;

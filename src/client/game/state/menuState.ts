@@ -9,6 +9,7 @@ export type MenuScreen =
   | 'howToPlay'
   | 'credits'
   | 'community'
+  | 'nightLog'
   | 'confirmRestart'
   | 'confirmNewGame'
   | 'confirmQuit';
@@ -27,6 +28,7 @@ export type UiState =
   | 'HOW_TO_PLAY'
   | 'CREDITS'
   | 'COMMUNITY'
+  | 'NIGHT_LOG'
   | 'CONFIRM'
   | 'PANEL'
   | 'CINEMATIC'
@@ -40,6 +42,7 @@ const MENU_STATES: Record<MenuScreen, UiState> = {
   howToPlay: 'HOW_TO_PLAY',
   credits: 'CREDITS',
   community: 'COMMUNITY',
+  nightLog: 'NIGHT_LOG',
   confirmRestart: 'CONFIRM',
   confirmNewGame: 'CONFIRM',
   confirmQuit: 'CONFIRM',
@@ -63,5 +66,7 @@ export function uiState(s: MenuInput): UiState {
 export function escapeAction(s: MenuInput): EscapeAction {
   if (s.menu && menuAllowed(s)) return 'closeMenu';
   if (s.phase !== 'playing') return 'none';
+  // Once the lever is down there is no closing tonight's words, only pausing over them.
+  if (s.panel === 'nightLog') return 'pause';
   return s.panel ? 'closePanel' : 'pause';
 }

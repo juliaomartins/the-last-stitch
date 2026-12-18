@@ -57,10 +57,11 @@ export function EndingScreen() {
   const endings = useCommunity((s) => s.endings);
   const choices = useGame((s) => s.choices);
   const clock = useGame((s) => s.clock);
+  const words = useGame((s) => s.words);
   // The clock stopped when the ending began, so this is the run's final time.
   const run = useMemo(
-    () => summarizeRun(choices, elapsedMs(clock, Date.now())),
-    [choices, clock]
+    () => summarizeRun(choices, elapsedMs(clock, Date.now()), words),
+    [choices, clock, words]
   );
   useEffect(() => {
     if (phase === 'ending' && ending) void reportEnding(ending.kind);

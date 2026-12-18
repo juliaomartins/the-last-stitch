@@ -10,9 +10,11 @@ import {
   buildShareComment,
   describeChoices,
   ENDING_TITLES,
+  describeWordEffects,
   formatDuration,
   type RunSummary,
 } from '../../../shared/logic/share';
+import { outcomeMarks } from '../../../shared/logic/night';
 import type { Stats } from '../../../shared/logic/types';
 import { shareResult } from '../api';
 import { uiBack, uiSelect } from '../audio';
@@ -46,6 +48,17 @@ export function RunReport({ run }: { run: RunSummary }) {
         <span>Time played</span>
         <b>{formatDuration(run.durationMs)}</b>
       </p>
+      {run.words && (
+        <p className="run-report__time run-report__night">
+          <span aria-hidden>🌙</span>
+          <span>Night {run.words.night} · first words</span>
+          <b>
+            {outcomeMarks(run.words.outcome)}
+            {describeWordEffects(run.words.outcome) &&
+              ` · ${describeWordEffects(run.words.outcome)}`}
+          </b>
+        </p>
+      )}
       <ul className="run-report__stats">
         {STAT_KEYS.map((key) => {
           const value = run.stats[key];
@@ -255,6 +268,7 @@ export function ShareResult({ run }: { run: RunSummary }) {
     const outcome = await shareResult({
       choices: run.choices,
       durationMs: run.durationMs,
+      ...(run.words ? { night: run.words.night } : {}),
     });
     if (outcome.ok) {
       setState({ step: 'posted', postedAs: outcome.postedAs });

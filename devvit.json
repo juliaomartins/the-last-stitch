@@ -10,6 +10,9 @@
       },
       "game": {
         "entry": "game.html"
+      },
+      "nightlog": {
+        "entry": "nightlog.html"
       }
     }
   },

@@ -161,3 +161,74 @@ describe('play clock', () => {
     expect(store().clock.since).not.toBeNull();
   });
 });
+
+describe("the lever and tonight's words", () => {
+  // Everything gentle except a slightly cold calibration: neural stability 57, just short of 60.
+  const onTheEdge = {
+    examined: true,
+    journalRead: true,
+    limbs: 'silk',
+    heartPrep: 'serum',
+    brain: 'scholar',
+    restraints: 'loose',
+    calibration: { voltage: 39, frequency: 42, sedation: 30 },
+    spokeToCreature: true,
+    blanketGiven: true,
+  } as const;
+
+  it('pulling the lever opens the Night Log instead of waking the creature at once', () => {
+    useGame.setState({ choices: { ...onTheEdge } });
+    store().pullLever();
+    expect(store()).toMatchObject({
+      leverPulled: true,
+      panel: 'nightLog',
+      phase: 'playing',
+    });
+    // Pulling twice does nothing more.
+    store().pullLever();
+    expect(store().choiceLog.filter((l) => l.includes('lever'))).toHaveLength(1);
+  });
+
+  it('tonight\'s words can tip the ending', () => {
+    useGame.setState({ choices: { ...onTheEdge } });
+    store().pullLever();
+    store().awaken({ night: 4, outcome: ['right', 'right'] });
+    expect(store().phase).toBe('awakening');
+    expect(store().ending?.kind).toBe('good');
+    expect(store().words?.outcome).toEqual(['right', 'right']);
+
+    store().restart();
+    useGame.setState({ choices: { ...onTheEdge } });
+    store().pullLever();
+    store().awaken({ night: 4, outcome: ['wrong', 'right'] });
+    expect(store().ending?.kind).toBe('bad');
+  });
+
+  it('wakes the creature as before when there are no words tonight', () => {
+    useGame.setState({ choices: { ...onTheEdge } });
+    store().pullLever();
+    store().awaken(null);
+    expect(store().ending?.kind).toBe('bad');
+    expect(store().words).toBeNull();
+  });
+
+  it('Esc pauses over the words, and resuming returns to them', () => {
+    store().pullLever();
+    store().escape();
+    expect(store().panel).toBe('pause');
+    store().escape();
+    expect(store().panel).toBe('nightLog');
+    store().togglePause();
+    store().togglePause();
+    expect(store().panel).toBe('nightLog');
+    // The words cannot simply be closed: the lever is down.
+    store().closePanel();
+    expect(store().panel).toBe('nightLog');
+  });
+
+  it('a new run puts the lever back up', () => {
+    store().pullLever();
+    store().restart();
+    expect(store()).toMatchObject({ leverPulled: false, words: null, panel: null });
+  });
+});

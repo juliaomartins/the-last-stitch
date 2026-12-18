@@ -9,6 +9,13 @@ import {
 } from './rules';
 import type { Choices, EndingResult, Stats } from './types';
 import { isFiniteNumber, isRecord, parseChoices } from './validate';
+import {
+  applyWords,
+  outcomeMarks,
+  WORD_STATS,
+  wordDelta,
+  type WordsOutcome,
+} from './night';
 
 export const ENDING_TITLES = {
   good: 'A Gentle Awakening',
@@ -30,6 +37,16 @@ const MAX_DURATION_MS = 24 * 60 * 60 * 1000;
 export type ShareRequest = {
   choices: Choices;
   durationMs: number;
+  /** The night whose words this run's lever used; the server looks up the result itself. */
+  night?: number;
+};
+
+/** Tonight's words as they counted in a run. */
+export type RunWords = {
+  night: number;
+  outcome: WordsOutcome;
+  /** Nights in a row, when known (the server adds it to shared results). */
+  streak?: number;
 };
 
 /** Everything a shared result shows. Always derived from the choices with the game's own rules. */
@@ -38,11 +55,40 @@ export type RunSummary = {
   stats: Stats;
   ending: EndingResult;
   durationMs: number;
+  words: RunWords | null;
 };
 
-export function summarizeRun(choices: Choices, durationMs: number): RunSummary {
-  const stats = computeStats(choices);
-  return { choices, stats, ending: determineEnding(stats), durationMs };
+export function summarizeRun(
+  choices: Choices,
+  durationMs: number,
+  words: RunWords | null = null
+): RunSummary {
+  const base = computeStats(choices);
+  const stats = words ? applyWords(base, words.outcome) : base;
+  return { choices, stats, ending: determineEnding(stats), durationMs, words };
+}
+
+/** "Neural stability +5 · Creature trust −5": what tonight's words did, without the words. */
+export function describeWordEffects(outcome: WordsOutcome): string {
+  return outcome
+    .map((o, i) => {
+      const key = WORD_STATS[i];
+      const delta = wordDelta(o);
+      if (!key || delta === 0) return null;
+      return `${STAT_LABELS[key]} ${delta > 0 ? '+' : '−'}${Math.abs(delta)}`;
+    })
+    .filter((part) => part !== null)
+    .join(' · ');
+}
+
+/** The spoiler-free Night line of a shared result. */
+export function describeNight(words: RunWords): string {
+  const effects = describeWordEffects(words.outcome);
+  const streak =
+    words.streak && words.streak > 0
+      ? ` · 🔥 ${words.streak} ${words.streak === 1 ? 'night' : 'nights in a row'}`
+      : '';
+  return `🌙 **Night ${words.night} · first words:** ${outcomeMarks(words.outcome)}${effects ? ` (${effects})` : ''}${streak}`;
 }
 
 export function formatDuration(ms: number): string {
@@ -140,6 +186,7 @@ export function buildShareComment(run: RunSummary, sharedBy?: string): string {
     `## ${ENDING_EMOJI[kind]} ${ENDING_TITLES[kind]}`,
     '',
     `⏱️ **Time played:** ${formatDuration(run.durationMs)}`,
+    ...(run.words ? ['', describeNight(run.words)] : []),
     '',
     '| Vital sign | Result | Needed |',
     '|:--|--:|--:|'
@@ -223,5 +270,12 @@ export function parseShareRequest(raw: unknown): ShareRequest | null {
     durationMs < 0
   )
     return null;
-  return { choices, durationMs: Math.min(durationMs, MAX_DURATION_MS) };
+  const { night } = raw;
+  const request: ShareRequest = {
+    choices,
+    durationMs: Math.min(durationMs, MAX_DURATION_MS),
+  };
+  if (Number.isInteger(night) && isFiniteNumber(night) && night >= 1)
+    request.night = night;
+  return request;
 }

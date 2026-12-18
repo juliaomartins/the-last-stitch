@@ -10,6 +10,7 @@ import type {
 import { useGame, useStats } from '../state/gameStore';
 import { isTouchDevice } from '../platform';
 import { KeyCap } from './Hud';
+import { NightLog } from './NightLog';
 
 export function Modal({
   title,
@@ -430,7 +431,7 @@ function ReportPanel() {
 
 function AwakenPanel() {
   const close = useGame((s) => s.closePanel);
-  const awaken = useGame((s) => s.awaken);
+  const pullLever = useGame((s) => s.pullLever);
   const stats = useStats();
   const calibrated = useGame((s) => s.choices.calibration !== null);
   const rows: [string, number, number][] = [
@@ -469,9 +470,14 @@ function AwakenPanel() {
           </div>
         ))}
       </div>
+      <p className="mb-5 text-[14px] text-parchment/75">
+        🌙 As the current rises, a letter board takes tonight’s two first
+        words: each one right first try adds 5 to Neural stability or Creature
+        trust, each one wrong takes 5 away. Then the creature wakes.
+      </p>
       <div className="flex justify-end gap-3">
         <PrimaryButton onClick={close}>Not yet</PrimaryButton>
-        <PrimaryButton danger onClick={awaken}>
+        <PrimaryButton danger onClick={pullLever}>
           Pull the lever
         </PrimaryButton>
       </div>
@@ -546,6 +552,8 @@ export function Panels() {
       return <AwakenPanel />;
     case 'inventory':
       return <InventoryPanel />;
+    case 'nightLog':
+      return <NightLog context="lever" />;
     default:
       return null;
   }

@@ -11,6 +11,8 @@ import { CinematicOverlay, EndingScreen } from './ui/Screens';
 import { TitleScreen } from './ui/TitleScreen';
 import { TouchControls } from './ui/TouchControls';
 import { useGameInput } from './ui/useGameInput';
+import { useNightLog } from './state/nightLog';
+import { useGame } from './state/gameStore';
 
 /**
  * The 3D engine and scene load as a separate script, so the title screen appears while they
@@ -20,13 +22,17 @@ const GameCanvas = lazy(() =>
   import('./scene/GameCanvas').then((m) => ({ default: m.GameCanvas }))
 );
 
-export function Game() {
+/** `startWith`: the feed splash can open the game straight into tonight's words. */
+export function Game({ startWith }: { startWith?: 'nightLog' } = {}) {
   useGameInput();
   useMenuAudio();
   useAutosave();
   useEffect(() => {
     void loadCommunity();
-  }, []);
+    // Tonight's words load early, so the lever never waits for them.
+    void useNightLog.getState().load();
+    if (startWith === 'nightLog') useGame.getState().openMenu('nightLog');
+  }, [startWith]);
   return (
     <main className="fixed inset-0 overflow-hidden bg-black">
       <Suspense fallback={null}>

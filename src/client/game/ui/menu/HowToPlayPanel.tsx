@@ -41,6 +41,12 @@ const STEPS: { icon: ReactNode; title: string; detail: string }[] = [
     detail:
       'Careful, humane choices bring a gentle awakening. Careless or cruel ones wake it in rage.',
   },
+  {
+    icon: <span className="text-xl leading-none">☾</span>,
+    title: 'Give it its first words',
+    detail:
+      'When you pull the lever, a brass letter board rises from the console. Pick letters with your hand (click, tap or type) to complete tonight’s two words: one about the laboratory, one about Frankenstein. Pick a placed letter to send it back. Each right first try adds 5 to Neural stability or Creature trust, each wrong one takes 5 away; then the creature wakes. New words every day at midnight UTC.',
+  },
 ];
 
 const KEYS: [string[], string][] = [

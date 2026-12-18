@@ -7,6 +7,8 @@ import {
   THRESHOLDS,
 } from '../../../shared/logic/rules';
 import type { Stats } from '../../../shared/logic/types';
+import { applyWords } from '../../../shared/logic/night';
+import { nightOutcome, useNightLog } from '../state/nightLog';
 import { isTouchDevice } from '../platform';
 import {
   useGame,
@@ -216,8 +218,16 @@ let deltaSeq = 0;
  * The creature's four vital signs as small icon bars. They appear once a choice first moves
  * them, and each change is called out briefly beside its bar ("+15 Creature trust").
  */
+/** The vital signs as they stand, with tonight's words once the lever is down (±5 each). */
+function useLiveStats() {
+  const base = useStats();
+  const lever = useGame((s) => s.leverPulled);
+  const words = useNightLog((s) => s.words);
+  return lever ? applyWords(base, nightOutcome(words)) : base;
+}
+
 function VitalSigns() {
-  const stats = useStats();
+  const stats = useLiveStats();
   const prev = useRef(stats);
   const [chips, setChips] = useState<DeltaChip[]>([]);
   const timers = useRef(new Set<number>());
@@ -349,19 +359,21 @@ export function Hud() {
   const phase = useGame((s) => s.phase);
   // Faded out while paused, so nothing shows through behind the pause menu.
   const paused = useGame((s) => s.panel === 'pause');
+  // Over tonight's letter board only the pause button, the vital signs and notices stay.
+  const board = useGame((s) => s.leverPulled);
   if (phase !== 'playing') return null;
   return (
     <div
       className={`pointer-events-none fixed inset-0 select-none transition-opacity duration-200 ${paused ? 'opacity-0' : ''}`}
     >
-      <MarkerOverlay />
-      <ObjectivePanel />
+      {!board && <MarkerOverlay />}
+      {!board && <ObjectivePanel />}
       <PauseButton />
       <PerfOverlay />
       <InputMonitor />
-      <Crosshair />
-      <LookChip />
-      <OnboardingHint />
+      {!board && <Crosshair />}
+      {!board && <LookChip />}
+      {!board && <OnboardingHint />}
       <VitalSigns />
       <Notices />
     </div>

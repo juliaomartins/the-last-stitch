@@ -5,6 +5,7 @@ import { useGame } from '../state/gameStore';
 import { useLightAllowed, useTierConfig } from '../state/settingsStore';
 import { Arc } from './Arc';
 import { Interactable } from './Interactable';
+import { NightBoard3D } from './NightBoard3D';
 import { PLACES, ROOM, TABLE } from './layout';
 import { StaticBatch } from './sceneLayers';
 import { stormState } from './stormState';
@@ -323,7 +324,11 @@ export function ControlConsole() {
 
   useFrame(({ clock }, dt) => {
     if (lever.current) {
-      const target = phase === 'awakening' || phase === 'ending' ? -1.0 : 0.7;
+      const down =
+        phase === 'awakening' ||
+        phase === 'ending' ||
+        useGame.getState().leverPulled;
+      const target = down ? -1.0 : 0.7;
       lever.current.rotation.x = THREE.MathUtils.damp(
         lever.current.rotation.x,
         target,
@@ -399,6 +404,8 @@ export function ControlConsole() {
           </group>
         </group>
       </Interactable>
+      {/* Tonight's words rise out of the console on a brass frame once the lever is down. */}
+      <NightBoard3D />
     </group>
   );
 }

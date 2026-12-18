@@ -5,12 +5,25 @@ import {
   type EndingResponse,
   type ErrorResponse,
   type InitResponse,
+  type NightGuessResponse,
+  type NightLogResponse,
   type ShareResponse,
 } from '../../shared/api';
+import { nextNightAt, nightNumber } from '../../shared/logic/night';
+import { isRecord } from '../../shared/logic/validate';
+import {
+  guessWord,
+  nightOutcome,
+  nightStreak,
+  nightSummary,
+  nightUnlocked,
+  nightWords,
+} from '../core/nightLog';
 import {
   buildShareComment,
   parseShareRequest,
   summarizeRun,
+  type RunWords,
 } from '../../shared/logic/share';
 import { readTally, recordEnding } from '../core/results';
 
@@ -33,6 +46,7 @@ api.get('/init', async (c) => {
     );
   }
   try {
+    const now = new Date();
     const [username, endings] = await Promise.all([
       reddit.getCurrentUsername(),
       readTally(postId),
@@ -42,6 +56,7 @@ api.get('/init', async (c) => {
       postId,
       username: username ?? 'anonymous',
       endings,
+      nightLog: await nightSummary(postId, username, now, nightNumber(now)),
     });
   } catch (error) {
     console.error(`API init error for post ${postId}:`, error);
@@ -124,7 +139,16 @@ api.post('/share', async (c) => {
       429
     );
   }
-  const run = summarizeRun(request.choices, request.durationMs);
+  // Tonight's words count only as the server recorded them, never as the browser claims.
+  let words: RunWords | null = null;
+  if (request.night !== undefined) {
+    const result = await nightOutcome(request.night, username);
+    if (result.complete) {
+      const { streak } = await nightStreak(username, request.night);
+      words = { night: request.night, outcome: result.outcome, streak };
+    }
+  }
+  const run = summarizeRun(request.choices, request.durationMs, words);
   try {
     let postedAs: ShareResponse['postedAs'] = 'user';
     let comment;
@@ -158,6 +182,100 @@ api.post('/share', async (c) => {
     return c.json<ErrorResponse>(
       { status: 'error', message: 'Reddit did not accept the comment.' },
       502
+    );
+  }
+});
+
+/** Tonight's two words, as this player may see them. */
+api.get('/night-log', async (c) => {
+  const { postId } = context;
+  if (!postId) {
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'postId is required' },
+      400
+    );
+  }
+  try {
+    const now = new Date();
+    const night = nightNumber(now);
+    const username = await reddit.getCurrentUsername();
+    const [words, unlocked, streak] = await Promise.all([
+      nightWords(night, username),
+      nightUnlocked(postId, username),
+      nightStreak(username, night),
+    ]);
+    return c.json<NightLogResponse>({
+      type: 'nightLog',
+      night,
+      nextAt: nextNightAt(now),
+      loggedIn: username !== undefined,
+      unlocked,
+      words,
+      ...streak,
+    });
+  } catch (error) {
+    console.error(`Night log error for post ${postId}:`, error);
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'The night log could not be opened.' },
+      500
+    );
+  }
+});
+
+/** Checks one full word. Only tonight's words can be played. */
+api.post('/night-log/guess', async (c) => {
+  const body: unknown = await c.req.json().catch(() => null);
+  if (!isRecord(body)) {
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'A guess is required' },
+      400
+    );
+  }
+  const { night, word, letters } = body;
+  if (word !== 0 && word !== 1) {
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'word must be 0 or 1' },
+      400
+    );
+  }
+  if (night !== nightNumber(new Date())) {
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'A new night has begun.' },
+      409
+    );
+  }
+  try {
+    const username = await reddit.getCurrentUsername();
+    const result = await guessWord(night, word, letters, username);
+    if (result.kind === 'invalid') {
+      return c.json<ErrorResponse>(
+        { status: 'error', message: 'Fill every slot with a letter.' },
+        400
+      );
+    }
+    if (result.kind === 'wrong') {
+      return c.json<NightGuessResponse>({
+        type: 'guess',
+        correct: false,
+        first: result.first,
+        reveal: result.reveal,
+      });
+    }
+    return c.json<NightGuessResponse>({
+      type: 'guess',
+      correct: true,
+      first: result.first,
+      fact: result.fact,
+      percentFirstTry: result.percentFirstTry,
+      complete: result.complete,
+      streak: result.streak,
+      perfect: result.perfect,
+    });
+  } catch (error) {
+    console.error('Night log guess error:', error);
+    return c.json<ErrorResponse>(
+      { status: 'error', message: 'The guess could not be checked.' },
+      500
     );
   }
 });

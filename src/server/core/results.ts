@@ -24,6 +24,14 @@ async function readHash(key: string): Promise<EndingTally> {
 }
 
 export const readTally = (postId: string) => readHash(endingsKey(postId));
+
+/** Whether a Reddit account has finished the game on a post (its ending was counted). */
+export async function hasFinishedOnPost(
+  postId: string,
+  username: string
+): Promise<boolean> {
+  return (await redis.hGet(playersKey(postId), username)) !== undefined;
+}
 export const readWeek = (postId: string, week: string) =>
   readHash(weeklyKey(postId, week));
 

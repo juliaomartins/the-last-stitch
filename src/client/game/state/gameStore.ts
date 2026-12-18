@@ -19,6 +19,8 @@ import {
   computeStats,
   determineEnding,
 } from '../../../shared/logic/rules';
+import { applyWords } from '../../../shared/logic/night';
+import type { RunWords } from '../../../shared/logic/share';
 import type {
   BrainChoice,
   Calibration,
@@ -40,6 +42,8 @@ export type Panel =
   | 'awaken'
   | 'report'
   | 'pause'
+  /** Tonight's words, after the lever is pulled and before the creature wakes. */
+  | 'nightLog'
   | null;
 
 export type Spawn = {
@@ -93,6 +97,10 @@ interface Store {
   spawn: Spawn | null;
   /** Time played this run, shown and shared on the ending screen. */
   clock: PlayClock;
+  /** The lever is down: the current is held until tonight's words are given. */
+  leverPulled: boolean;
+  /** Tonight's words as they counted in this run's awakening. */
+  words: RunWords | null;
 
   start: () => void;
   setCinematic: (cinematic: Cinematic) => void;
@@ -121,7 +129,10 @@ interface Store {
   readJournal: () => void;
   applyAssembly: (plan: AssemblyPlan) => void;
   applyCalibration: (calibration: Calibration) => void;
-  awaken: () => void;
+  /** Pulls the lever. The Night Log opens before the creature wakes. */
+  pullLever: () => void;
+  /** Wakes the creature; tonight's words (if any) move its vital signs first. */
+  awaken: (words?: RunWords | null) => void;
   finishAwakening: () => void;
 }
 
@@ -167,6 +178,8 @@ const initialState: StoreData = {
   menu: null,
   spawn: null,
   clock: STOPPED_CLOCK,
+  leverPulled: false,
+  words: null,
 };
 
 export const useGame = create<Store>((set, get) => {
@@ -262,19 +275,30 @@ export const useGame = create<Store>((set, get) => {
         clock: { banked: save.elapsedMs, since: null },
       });
     },
+    // Tonight's words can be paused too; resuming returns to them, since the lever stays down.
     pause: () => {
       const s = get();
-      if (s.phase === 'playing' && s.panel === null) set({ panel: 'pause' });
+      if (s.phase === 'playing' && (s.panel === null || s.panel === 'nightLog'))
+        set({ panel: 'pause' });
     },
     togglePause: () => {
-      if (get().panel === 'pause') set({ panel: null });
+      if (get().panel === 'pause') get().closePanel();
       else get().pause();
     },
     quitToTitle: () => set({ ...initialState, phase: 'title' }),
     openPanel: (panel) => set({ panel }),
     togglePanel: (panel) =>
       set((s) => ({ panel: s.panel === panel ? null : panel })),
-    closePanel: () => set({ panel: null }),
+    closePanel: () => {
+      const s = get();
+      if (s.panel === 'nightLog') return;
+      set({
+        panel:
+          s.panel === 'pause' && s.leverPulled && s.phase === 'playing'
+            ? 'nightLog'
+            : null,
+      });
+    },
     setHovered: (prompt) => {
       const prev = get().hovered;
       if (
@@ -366,6 +390,10 @@ export const useGame = create<Store>((set, get) => {
           set({ panel: 'calibration' });
           return;
         case 'lever':
+          if (s.leverPulled) {
+            set({ panel: 'nightLog' });
+            return;
+          }
           if (!isAssembled(s.choices)) {
             s.toast(
               'Pulling the lever now would only burn dead flesh. Assemble the body first.'
@@ -493,12 +521,26 @@ export const useGame = create<Store>((set, get) => {
       get().toast('Calibration locked in. The lever awaits your decision.');
     },
 
-    awaken: () => {
+    pullLever: () => {
       const s = get();
-      const ending = determineEnding(computeStats(s.choices));
+      if (s.phase !== 'playing' || s.leverPulled) return;
+      reach('use');
       log('Pulled the lever to awaken the creature.');
+      set({ leverPulled: true, panel: 'nightLog', hovered: null });
+    },
+
+    awaken: (words = null) => {
+      const s = get();
+      if (s.phase !== 'playing') return;
+      const base = computeStats(s.choices);
+      const ending = determineEnding(
+        words ? applyWords(base, words.outcome) : base
+      );
+      if (!s.leverPulled) log('Pulled the lever to awaken the creature.');
       clearSave();
       set({
+        leverPulled: true,
+        words,
         panel: null,
         hovered: null,
         phase: 'awakening',
@@ -566,7 +608,10 @@ export function promptFor(targetId: string): Prompt | null {
           : 'Calibrate neural apparatus',
       };
     case 'lever':
-      return { id: targetId, e: 'Pull the awakening lever' };
+      return {
+        id: targetId,
+        e: s.leverPulled ? "Give it tonight's words" : 'Pull the awakening lever',
+      };
     case 'window':
       return { id: targetId, e: 'Watch the storm' };
     case 'tesla':

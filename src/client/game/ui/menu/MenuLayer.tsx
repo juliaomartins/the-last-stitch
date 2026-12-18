@@ -7,6 +7,7 @@ import { CreditsPanel } from './CreditsPanel';
 import { HowToPlayPanel } from './HowToPlayPanel';
 import { MenuButton, MenuPanel } from './MenuPanel';
 import { SettingsPanel } from './SettingsPanel';
+import { NightLog } from '../NightLog';
 
 function Confirm({
   title,
@@ -52,6 +53,8 @@ function Screen({ menu }: { menu: MenuScreen }) {
       return <CreditsPanel onClose={close} />;
     case 'community':
       return <CommunityPanel onClose={close} />;
+    case 'nightLog':
+      return <NightLog context="menu" onClose={close} />;
     case 'confirmNewGame':
       return (
         <Confirm

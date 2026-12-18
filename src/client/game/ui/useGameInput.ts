@@ -57,6 +57,8 @@ export function useGameInput() {
       if (isTyping(e.target) || e.repeat || s.phase !== 'playing') return;
       // While paused only P (resume) does anything; the rest of the game is held still.
       if (s.panel === 'pause' && (e.code !== 'KeyP' || s.menu)) return;
+      // Tonight's words take every letter key (P and E too); Esc still pauses.
+      if (s.panel === 'nightLog') return;
 
       switch (e.code) {
         case 'Tab':

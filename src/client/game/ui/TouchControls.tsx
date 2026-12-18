@@ -184,7 +184,9 @@ export function TouchControls() {
   const phase = useGame((s) => s.phase);
   // Faded out while paused, so nothing shows through behind the pause menu.
   const paused = useGame((s) => s.panel === 'pause');
-  if (phase !== 'playing') return null;
+  // Tonight's letter board takes taps directly in the scene: no stick, look surface or buttons.
+  const board = useGame((s) => s.panel === 'nightLog');
+  if (phase !== 'playing' || board) return null;
   return (
     <div
       className={`pointer-events-none fixed inset-0 select-none transition-opacity duration-200 ${paused ? 'opacity-0' : ''}`}

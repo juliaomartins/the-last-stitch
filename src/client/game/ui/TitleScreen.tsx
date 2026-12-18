@@ -1,6 +1,8 @@
 import { exitExpandedMode } from '@devvit/web/client';
 import { useState } from 'react';
 import { useCommunity } from '../api';
+import { outcomeMarks } from '../../../shared/logic/night';
+import { nightComplete, nightOutcome, useNightLog } from '../state/nightLog';
 import { initAudio } from '../audio';
 import { isTouchDevice } from '../platform';
 import { useGame } from '../state/gameStore';
@@ -76,6 +78,9 @@ function MainMenu({ leaving }: { leaving: boolean }) {
   const [save] = useState<SavedSession | null>(loadSave);
   const [farewell, setFarewell] = useState(false);
   const endings = useCommunity((s) => s.endings);
+  const tonight = useCommunity((s) => s.nightLog);
+  const nightWords = useNightLog((s) => s.words);
+  const nightUnlocked = useNightLog((s) => s.unlocked);
   const openMenu = useGame((s) => s.openMenu);
   const startNewGame = useGame((s) => s.startNewGame);
   const continueGame = useGame((s) => s.continueGame);
@@ -100,6 +105,24 @@ function MainMenu({ leaving }: { leaving: boolean }) {
       label: 'Continue',
       hint: savedAgo(save.savedAt),
       onSelect: () => begin(() => continueGame(save)),
+    });
+  }
+  // Tonight's words, once the player has finished a run on this post: the reason to come back.
+  if (tonight?.unlocked || nightUnlocked) {
+    const done = nightComplete(nightWords) || tonight?.complete === true;
+    const outcome = nightComplete(nightWords)
+      ? nightOutcome(nightWords)
+      : (tonight?.outcome ?? null);
+    entries.push({
+      id: 'night',
+      label: "Tonight's words",
+      hint:
+        done && outcome
+          ? outcomeMarks(outcome)
+          : tonight
+            ? `Night ${tonight.night} · new`
+            : 'new',
+      onSelect: () => openMenu('nightLog'),
     });
   }
   entries.push({
@@ -169,6 +192,8 @@ function MainMenu({ leaving }: { leaving: boolean }) {
 /** The main menu over the live laboratory. It fades out as the camera moves into the player's eyes. */
 export function TitleScreen() {
   const phase = useGame((s) => s.phase);
-  const { mounted, leaving } = useDelayedPresence(phase === 'title', EXIT_MS);
+  // Tonight's words from the menu happen on the 3D board: the menu steps aside until they close.
+  const board = useGame((s) => s.menu === 'nightLog');
+  const { mounted, leaving } = useDelayedPresence(phase === 'title' && !board, EXIT_MS);
   return mounted ? <MainMenu leaving={leaving} /> : null;
 }

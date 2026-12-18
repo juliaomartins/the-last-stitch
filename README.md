@@ -14,6 +14,7 @@ The post shows an inline splash in the feed. **Enter the Laboratory** opens the 
 - **Continue** appears only when a run is saved on this device, and resumes it where you stood.
 - **How to play**, **Settings** (volume, music, look sensitivity, markers, graphics quality) and **Credits**.
 - **Community** appears when the post has results: how everyone who played this post fared. There is no leaderboard, because the game keeps no player rankings.
+- **Tonight's words** appears once you have finished a run on the post: the daily Night Log (below), without replaying.
 - **Exit** returns to the feed.
 
 The run is saved in the browser as you play (progress, satchel, position), so leaving through the pause menu loses nothing. Music and interface sounds are generated in the browser with the Web Audio API; there are no audio files. With reduced motion turned on in the system, the menus skip their animations and the camera cuts instead of gliding.
@@ -37,6 +38,7 @@ A playthrough:
 4. Operate (F on the body): choose how to join the limbs, prepare the heart and set the restraints.
 5. Calibrate the neural apparatus at the console beside the table.
 6. Speak to the creature, cover it with the blanket, or not, then pull the lever.
+7. Give the creature tonight's two first words on the letter board that rises from the console; then it wakes.
 
 ### The screen during play
 
@@ -48,6 +50,20 @@ The game screen stays quiet, so the laboratory gets your attention:
 - **Notices:** pickups, objectives and refusals appear at the top as short notices, at most two at a time, and fade by themselves.
 - **Markers:** gold diamonds float over whatever the current objective needs. Only the one nearest the crosshair shows its name and distance. Optional items (journal, blanket) get a smaller parchment diamond. When the nearest needed item is out of view, an arrow at the edge of the screen points the way. Markers can be switched off in **Settings**.
 
+### Tonight's words (the Night Log)
+
+When you pull the lever, the storm holds the creature in the surge and a brass letter board rises from the control console, right in the laboratory: tonight's two **first words**. A new pair arrives every day at 00:00 UTC, the same for everyone (Night 1 was 14 December 2026).
+
+- **Word I, The Laboratory,** is general knowledge; **Word II, The Novel,** is about Mary Shelley's *Frankenstein* (1818).
+- Each word shows with blanks, like `H _ A _ T`, over a tray of brass letters such as `X W E A R`. Your 3D hand follows the pointer over the board. Click or tap a letter and the hand carries it to the next empty slot; click or tap a placed letter and it goes back to the tray. On a keyboard, type the letters and use Backspace; the hand moves the same way.
+- A full word is checked at once. Right: **+5**. Wrong: **−5**, and one correct letter is set in place so you can fix the word. Word I moves **neural stability**, Word II **creature trust**, so tonight's words can tip the ending.
+- Only the **first full try** of each word counts. Later tries in the same night, and later runs that night, reuse that result, so replaying does not farm the +5.
+- After each word the board's plate shows a short fact and the share of tonight's players who knew it first try. The next word comes in by itself after a few seconds (click, tap or Enter skips the wait).
+- There is no summary or button: after Word II the plate shows both marks for about two seconds, the board sinks, and the creature wakes. Two lamps on the frame show each word's first try (green right, red wrong). A later run the same night shows the board filled in, then wakes the creature.
+- **Tonight's words** in the main menu, and a button on the feed splash, glide the camera to the same board without replaying once you have finished a run on the post. There the plate also shows your streak (🔥 nights in a row) and the time until new words; **×** or Esc returns to the menu.
+- Nothing is drawn over the scene but the usual pause button and vital signs (and the **×** from the menu). Screen readers hear the plate and the word so far through a hidden live region, and the whole board can be played from the keyboard.
+- The words and answers stay on the server; the browser only gets the blanks and the tray. Logged-out players can play, but only Reddit accounts count toward the figures and streaks. If the words cannot be loaded, the creature wakes as before.
+
 ### The ending
 
 The ending screen shows your time played (pauses not counted) and the four vital signs against what a gentle awakening needs, then how everyone who played the same post fared.
@@ -57,11 +73,12 @@ The ending screen shows your time played (pauses not counted) and the four vital
 **Share your result** on the ending screen opens a preview of the comment, then posts it on the post:
 
 - the ending (🕊️ A Gentle Awakening or ⚡ The Creator Destroyed) and the time played;
+- tonight's first words, if you gave them: their marks and stat changes, and your streak, never the words themselves (for example `🌙 Night 12 · first words: ✗ ✓ (Neural stability −5 · Creature trust +5) · 🔥 5 nights in a row`);
 - body stability, neural stability, emotional stability and creature trust, each with the value it needed;
 - for a bad ending, why it woke in rage, stat by stat, right under the numbers;
 - the choices you made.
 
-The server rebuilds the result from your choices with the game's own rules, so a shared comment can only show a result the game can produce, never text sent by the browser. It posts from your Reddit account; if Reddit refuses that (posting as the user needs Reddit's approval for the app), the game's account posts it and names you. You can also copy the text and paste it yourself. One share every two minutes per player and post.
+The server rebuilds the result from your choices with the game's own rules, and the Night line from its own record of your night, so a shared comment can only show a result the game can produce, never text sent by the browser. It posts from your Reddit account; if Reddit refuses that (posting as the user needs Reddit's approval for the app), the game's account posts it and names you. You can also copy the text and paste it yourself. One share every two minutes per player and post.
 
 ### Weekly community report
 
@@ -113,17 +130,20 @@ Append `?labdebug` to the game URL to expose the store, camera and renderer on `
 ```
 src/
 ├── client/                 Runs in the post's iframe
-│   ├── splash.html/.ts     Inline feed view: title, community result, "Enter the Laboratory"
+│   ├── splash.html/.ts     Inline feed view: title, community result, "Enter the Laboratory", "Tonight's words"
 │   ├── game.html/.tsx      Expanded view: mounts the React game
+│   ├── nightlog.html/.tsx  Expanded view opened from the splash: the game with tonight's words open
 │   └── game/
-│       ├── scene/          React Three Fiber scene: laboratory, machines, props, creature, hands, storm, player controller
+│       ├── scene/          React Three Fiber scene: laboratory, machines, props, creature, hands, storm, player controller, the Night Log's 3D letter board
 │       ├── ui/             HUD, panels, title and ending screens, touch controls
-│       ├── state/          Zustand stores: game progress, settings and quality tiers
+│       ├── state/          Zustand stores: game progress, settings and quality tiers, the Night Log board
 │       ├── audio.ts        Procedural Web Audio: rain, hum, thunder, crackle, roar
-│       ├── api.ts          Community results from the server
+│       ├── api.ts          Community results and the Night Log from the server
 │       └── platform.ts     Touch detection, pointer lock inside Reddit's iframe
 ├── server/                 Devvit serverless backend (Hono)
-│   ├── routes/api.ts       /api/init, /api/ending (Redis tally per post)
+│   ├── routes/api.ts       /api/init, /api/ending (Redis tally per post), /api/share, /api/night-log
+│   ├── content/nightWords.ts  The Night Log's 60 nights of words (server only)
+│   ├── core/nightLog.ts    Night Log puzzles, grading, figures and streaks
 │   ├── core/post.ts        Creates the game post, and re-creates it if it was removed
 │   └── routes/menu.ts, triggers.ts   Post creation from the subreddit menu, on install and on upgrade
 └── shared/
