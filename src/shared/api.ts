@@ -68,6 +68,8 @@ export type NightGuessResponse =
       first: FirstTry;
       /** One wrongly guessed slot, now shown with its right letter. */
       reveal: { index: number; letter: string };
+      /** The revealed slot was the only wrong one: with it, the word is whole. */
+      solved: boolean;
     }
   | {
       type: 'guess';

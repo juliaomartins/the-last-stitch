@@ -537,6 +537,25 @@ describe('the Night Log', () => {
     expect(view.fixed.join('')).toBe(answers[0]);
   });
 
+  it('says when the revealed letter finishes the word', async () => {
+    // Every slot wrong: the reveal fixes one, the others are still to take back.
+    const many = await (await guess(0, wrong(0, (await tonight()).words[0]))).json();
+    expect(many).toMatchObject({ correct: false, solved: false });
+
+    // Only one slot wrong: the reveal sets it right, and the word is whole.
+    const puzzle = buildPuzzle(NIGHT, 1);
+    const slot = puzzle.blanks[puzzle.blanks.length - 1] ?? -1;
+    const oneOff = right(1);
+    oneOff[slot] = oneOff[slot] === 'Q' ? 'Z' : 'Q';
+    const body = await (await guess(1, oneOff)).json();
+    expect(body).toMatchObject({
+      correct: false,
+      first: 'wrong',
+      solved: true,
+      reveal: { index: slot, letter: answers[1].charAt(slot) },
+    });
+  });
+
   it('can always be finished: every wrong try reveals a new letter', async () => {
     let view: View = (await tonight()).words[1];
     for (let tries = 0; tries < 10; tries++) {

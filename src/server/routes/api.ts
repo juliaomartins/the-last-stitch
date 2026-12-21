@@ -277,6 +277,7 @@ api.post('/night-log/guess', async (c) => {
         correct: false,
         first: result.first,
         reveal: result.reveal,
+        solved: result.solved,
       });
     }
     return c.json<NightGuessResponse>({

@@ -140,6 +140,8 @@ function firstOpenStep(words: NightWord[]): number {
 let moveSeq = 0;
 /** How long the hand takes to carry a letter into its slot (see NightBoard3D). */
 const SUBMIT_DELAY_MS = 450;
+/** When a reveal makes the word whole, the board fizzles for this long before it is sent again. */
+const REVEAL_SETTLE_MS = 1200;
 
 export const useNightLog = create<NightLogStore>((set, get) => {
   const updateWord = (index: number, change: (w: NightWord) => NightWord) =>
@@ -190,6 +192,10 @@ export const useNightLog = create<NightLogStore>((set, get) => {
     }
     const after = get();
     if (!after.loggedIn) saveStored(after.night, after.words);
+    // The reveal set the only wrong letter right: the word is whole, and no letter can move, so
+    // the apparatus takes it again by itself (otherwise the board would wait forever).
+    if (!result.correct && result.solved)
+      setTimeout(() => void submit(index), REVEAL_SETTLE_MS);
   };
 
   const change = (update: (board: Board) => Board) => {

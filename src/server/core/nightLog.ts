@@ -243,6 +243,8 @@ export type GuessResult =
       kind: 'wrong';
       first: FirstTry;
       reveal: { index: number; letter: string };
+      /** The revealed slot was the only wrong one, so the word is now whole. */
+      solved: boolean;
     }
   | {
       kind: 'right';
@@ -305,9 +307,10 @@ export async function guessWord(
   }
 
   if (!correct) {
-    const index = letters.findIndex(
-      (l, i) => puzzle.blanks.includes(i) && l !== puzzle.answer.charAt(i)
+    const wrongSlots = letters.flatMap((l, i) =>
+      puzzle.blanks.includes(i) && l !== puzzle.answer.charAt(i) ? [i] : []
     );
+    const index = wrongSlots[0] ?? -1;
     if (key) {
       const revealed = [...new Set([...record.revealed, index])].sort(
         (a, b) => a - b
@@ -318,6 +321,7 @@ export async function guessWord(
       kind: 'wrong',
       first,
       reveal: { index, letter: puzzle.answer.charAt(index) },
+      solved: wrongSlots.length === 1,
     };
   }
 

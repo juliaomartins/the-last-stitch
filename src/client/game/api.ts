@@ -205,6 +205,7 @@ export function parseGuess(v: unknown): NightGuessResponse | null {
       correct: false,
       first,
       reveal: { index: reveal.index, letter: reveal.letter },
+      solved: v.solved === true,
     };
   }
   if (v.correct !== true || typeof v.fact !== 'string') return null;
