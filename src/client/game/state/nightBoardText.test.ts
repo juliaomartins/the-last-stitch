@@ -18,6 +18,7 @@ const heart = (change: Partial<NightWord> = {}): NightWord => ({
   fact: null,
   percentFirstTry: null,
   misses: 0,
+  whole: false,
   ...change,
 });
 
@@ -31,6 +32,7 @@ const victor = (change: Partial<NightWord> = {}): NightWord => ({
   fact: null,
   percentFirstTry: null,
   misses: 0,
+  whole: false,
   ...change,
 });
 
@@ -56,6 +58,18 @@ const text = (i: PlateInput) => {
 };
 
 describe('the Night Log plate', () => {
+  it('says the word is whole when the reveal set its only wrong letter', () => {
+    const t = text(
+      input({
+        step: 1,
+        words: [heart({ done: true }), victor({ misses: 1, first: 'wrong', whole: true })],
+      })
+    );
+    expect(t).toContain('✗ The current fizzles. One letter is set right, and the word is whole.');
+    expect(t).not.toContain('take back');
+    expect(t).toContain('−5 Creature trust');
+  });
+
   it('asks the question with the night, word number and category, never the answer', () => {
     const c = plateContent(input());
     expect(c.header).toBe('Night 4 · I · The Body');

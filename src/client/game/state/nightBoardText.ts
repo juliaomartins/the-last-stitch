@@ -75,7 +75,12 @@ function wordLines(input: PlateInput, index: number, word: NightWord): PlateLine
   lines.push(line(word.prompt, 'ink', 'title'));
   if (word.misses > 0) {
     lines.push(
-      line('✗ The current fizzles. One letter is set right; take back the wrong ones.', 'wrong')
+      line(
+        word.whole
+          ? '✗ The current fizzles. One letter is set right, and the word is whole.'
+          : '✗ The current fizzles. One letter is set right; take back the wrong ones.',
+        'wrong'
+      )
     );
     if (decided) lines.push(line(decided, 'wrong'));
   } else if (input.busy || boardGuess(word.board)) {

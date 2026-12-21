@@ -29,6 +29,8 @@ export type NightWord = {
   percentFirstTry: number | null;
   /** Counts wrong tries, so the board can replay its fizzle on each one. */
   misses: number;
+  /** The last reveal set the only wrong letter right: the word is whole and goes back by itself. */
+  whole: boolean;
 };
 
 export type NightStatus = 'idle' | 'loading' | 'ready' | 'unavailable';
@@ -118,6 +120,7 @@ function fromView(view: NightWordView, stored: StoredWord | undefined): NightWor
     fact: view.fact,
     percentFirstTry: view.percentFirstTry,
     misses: 0,
+    whole: false,
   };
   if (!stored) return word;
   if (stored.answer && stored.answer.length === view.fixed.length) {
@@ -177,12 +180,14 @@ export const useNightLog = create<NightLogStore>((set, get) => {
         board: applyReveal(w.board, result.reveal.index, result.reveal.letter),
         first: w.first ?? result.first,
         misses: w.misses + 1,
+        whole: result.solved,
       }));
     } else {
       updateWord(index, (w) => ({
         ...w,
         board: solvedBoard(letters),
         first: w.first ?? result.first,
+        whole: false,
         done: true,
         fact: result.fact,
         percentFirstTry: result.percentFirstTry,
@@ -207,7 +212,8 @@ export const useNightLog = create<NightLogStore>((set, get) => {
     if (board === word.board) return;
     const move = boardMove(word.board, board);
     if (move) moveSeq += 1;
-    updateWord(index, (w) => ({ ...w, board }));
+    // A moved letter makes the word the player's again.
+    updateWord(index, (w) => ({ ...w, board, whole: false }));
     if (move) set({ lastMove: { ...move, seq: moveSeq } });
     // A full word goes to the apparatus once the hand has set its last letter.
     if (boardGuess(board)) setTimeout(() => void submit(index), SUBMIT_DELAY_MS);

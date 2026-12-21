@@ -86,12 +86,37 @@ describe('a wrong try on a word', () => {
       .mockResolvedValueOnce(solvedReply);
 
     typeWord('UST'); // JUSTTNE: only the T in slot 4 is wrong
+    await vi.advanceTimersByTimeAsync(600);
+    // The reveal made the word whole: the board fizzles, says so, then sends it again.
+    expect(api.sendGuess).toHaveBeenCalledTimes(1);
+    expect(useNightLog.getState().words[1]).toMatchObject({ whole: true, done: false });
     await vi.advanceTimersByTimeAsync(2000);
 
     expect(api.sendGuess).toHaveBeenCalledTimes(2);
     expect(api.sendGuess.mock.calls[1]?.[0].letters.join('')).toBe('JUSTINE');
     const word = useNightLog.getState().words[1];
     expect(word).toMatchObject({ done: true, first: 'wrong' });
+  });
+
+  it('leaves the word to the player if they move a letter during the fizzle', async () => {
+    api.sendGuess.mockResolvedValueOnce({
+      ok: true,
+      result: {
+        type: 'guess',
+        correct: false,
+        first: 'wrong',
+        reveal: { index: 4, letter: 'I' },
+        solved: true,
+      },
+    });
+
+    typeWord('UST');
+    await vi.advanceTimersByTimeAsync(600);
+    useNightLog.getState().backspace(); // takes the S back out of slot 2
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(api.sendGuess).toHaveBeenCalledTimes(1);
+    expect(useNightLog.getState().words[1]).toMatchObject({ whole: false, done: false });
   });
 
   it('waits for the player to take back the wrong letters when more were wrong', async () => {
@@ -114,6 +139,7 @@ describe('a wrong try on a word', () => {
     expect(useNightLog.getState().words[1]).toMatchObject({
       done: false,
       first: 'wrong',
+      whole: false,
     });
   });
 });
